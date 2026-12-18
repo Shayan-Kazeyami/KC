@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#191515">
+  <title>Pretty Please KC · Venue review</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/build/three.module.min.js","three/addons/":"./vendor/examples/jsm/"}}
+  </script>
+  <script>
+    if (new URLSearchParams(location.search).get('clean') === '1') {
+      document.documentElement.classList.add('clean');
+    }
+  </script>
+  <script type="module" src="./viewer.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="venue">
+      <p class="eyebrow">3D Venue <span></span> Scale provisional</p>
+      <h1>Pretty Please <em>KC</em></h1>
+    </div>
+    <div class="mast-actions">
+      <a class="download" href="./Pretty-Please-KC.glb" download title="Download 3.9 MB mobile GLB" aria-label="Download 3.9 MB mobile GLB">↓ <span>Download </span>GLB</a>
+      <button id="fullscreen" class="icon-button fullscreen" type="button" title="Enter full screen" aria-label="Enter full screen" hidden>
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="stage" class="stage" aria-label="Interactive 3D venue">
+    <div id="viewport" class="viewport"></div>
+    <div id="status" class="status" role="status" aria-live="polite">
+      <p id="status-title">Opening venue model</p>
+      <progress id="progress" aria-label="Download progress"></progress>
+      <p id="status-detail" hidden></p>
+      <button id="retry" class="chip" type="button" hidden>Try again</button>
+    </div>
+    <p id="view-hint" class="view-hint">
+      <span class="wide-hint">Drag to orbit <b>·</b> Scroll to zoom <b>·</b> Right-drag to pan</span>
+      <span class="touch-hint">Drag to orbit <b>·</b> Pinch to zoom</span>
+    </p>
+    <p id="keyboard-hint" class="sr-only">Arrow keys orbit. Plus and minus zoom. Press Home to reset the view.</p>
+    <div class="stage-corners" aria-hidden="true"></div>
+  </main>
+
+  <footer class="toolbar" aria-label="Venue controls">
+    <nav class="views" aria-label="Camera views">
+      <p class="group-label">Views</p>
+      <div class="button-row">
+        <button class="chip" type="button" data-view="overview" aria-pressed="true">Overview</button>
+        <button class="chip" type="button" data-view="hall" aria-pressed="false">Turf hall</button>
+        <button class="chip" type="button" data-view="raised" aria-pressed="false">Raised floor</button>
+        <button class="chip" type="button" data-view="upper" aria-pressed="false">Mezzanine</button>
+        <button class="chip" type="button" data-view="dj" aria-pressed="false">DJ booth</button>
+      </div>
+    </nav>
+    <div class="layers" role="group" aria-label="Visible layers">
+      <p class="group-label">Show layers</p>
+      <div class="button-row">
+        <button class="chip layer" type="button" data-layer="upper" aria-pressed="true"><span aria-hidden="true"></span> Upper level</button>
+        <button class="chip layer" type="button" data-layer="fixtures" aria-pressed="true"><span aria-hidden="true"></span> Fixtures</button>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
+
