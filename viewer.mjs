@@ -341,7 +341,7 @@ async function loadCeiling() {
   document.documentElement.dataset.ceilingState = ceilingState;
   updateUi();
   try {
-    const { scene: ceiling } = await loadModel('./Ceiling.glb?r=3');
+    const { scene: ceiling } = await loadModel('./Ceiling.glb?r=3b');
     ceiling.traverse(tuneTextures);
     ceiling.visible = activeView === 'guest';
     scene.add(ceiling);
@@ -429,7 +429,7 @@ async function start() {
   resize();
 
   try {
-    const gltf = await loadModel('./Pretty-Please-KC.glb?r=3', (event) => {
+    const gltf = await loadModel('./Pretty-Please-KC.glb?r=3b', (event) => {
       if (event.lengthComputable) {
         progress.max = event.total;
         progress.value = event.loaded;
