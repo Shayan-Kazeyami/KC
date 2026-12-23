@@ -9,7 +9,7 @@ async function init(){
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
   const build=originalPair?'v21':document.body.dataset.build;
-  const second=originalPair?'v23':(['v21','v23','v4-01','v4-11'].includes(requested)?requested:'v4-01');
+  const second=originalPair?'v23':(['v21','v23','r04','v4-01','v4-11'].includes(requested)?requested:'v4-01');
   const stacked=()=>split && innerWidth<740;
   const viewAspect=()=>innerWidth/innerHeight*(split?(stacked()?2:.5):1);
   if(split){
@@ -18,7 +18,7 @@ async function init(){
     $('#against').onchange=e=>location.search='?with='+e.target.value;
   }
   const config = await (await fetch('assets/views5.json')).json();
-  if(build==='v21'||build==='v23') config.views={};
+  if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
   const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search==='?capture'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
@@ -109,26 +109,51 @@ async function init(){
     }
     render();
   }
+  async function loadFloors(version){
+    if(version!=='r04'){
+      const pair=[];
+      for(const floor of ['main','upper']){
+        pair.push((await loader.loadAsync('models/'+version+'/'+floor+'.glb')).scene);
+      }
+      return pair;
+    }
+    // This export has one scene. Use the original viewer's mezzanine tags.
+    const gltf=await loader.loadAsync('models/r04/venue.glb');
+    const main=gltf.scene, upper=new T.Group();
+    main.updateMatrixWorld(true);
+    for(const node of [...main.children]){
+      const index=gltf.parser.associations.get(node)?.nodes;
+      const name=gltf.parser.json.nodes[index]?.name ?? node.name;
+      const [zone,part='']=name.split(/\s*(?:__|\u2022|\/)\s*/,2);
+      if(/^upper$/i.test(zone)||/Mezzanine landing|Upper booth|Seasonal mezzanine|Seasonal booth/i.test(part)){
+        upper.attach(node);
+      }
+    }
+    if(!upper.children.length || !main.children.length) throw new Error('Missing R04 floor geometry');
+    // Rotate the old CAD axes to face the same way as the later cutaways.
+    main.rotation.y=upper.rotation.y=Math.PI/2;
+    return [main,upper];
+  }
   async function switchTo(mode){
     if(busy || api.mode===mode) return;
     busy=true;
     $('#status').textContent='Opening '+build.toUpperCase()+'â€¦';
     if(!split && compact() && api.mode && groups[api.mode]) release(api.mode);
     if(!groups[mode]){
-      const pair=[];
-      for(const floor of ['main','upper']){
-        const obj = (await loader.loadAsync('models/'+(mode==='other'?second:build)+'/'+floor+'.glb')).scene;
+      const pair=await loadFloors(mode==='other'?second:build);
+      for(const obj of pair){
         obj.traverse(n=>{
           const m=n.material;
           if(m?.isMeshStandardMaterial && /Blown glass|Distillate|Brushed shaker|Aluminum|Can print/.test(m.name)){
             m.envMap=probe.texture;m.envMapIntensity=/steel|Aluminum/.test(m.name)?.39:.82;
           }
         });
-        obj.visible=false;scene.add(obj);pair.push(obj);
+        obj.visible=false;scene.add(obj);
       }
       groups[mode]=pair;
-      if(!box){
-        box = new T.Box3().setFromObject(pair[0]).expandByObject(pair[1]);
+      if(!box || (split && second==='r04')){
+        box ??= new T.Box3();
+        box.expandByObject(pair[0]).expandByObject(pair[1]);
         center = box.getCenter(new T.Vector3());size = box.getSize(new T.Vector3());
       }
     }
