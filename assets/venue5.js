@@ -161,26 +161,53 @@ async function init(){
     visibility();
     $('#status').textContent='';busy=false;
   }
+  // Older cached HTML can still reference this shared module.
+  const projection=$('#projection') || document.createElement('select');
+  if(!projection.isConnected){
+    projection.id='projection';projection.setAttribute('aria-label','Projection');
+    projection.add(new Option('Perspective','perspective'));
+    projection.add(new Option('Orthographic','orthographic'));
+    $('#reset').before(projection);
+  }
+  projection.value='perspective';
+  function orthoSize(halfHeight){
+    plan.top=halfHeight;plan.bottom=-halfHeight;
+    plan.right=halfHeight*perspective.aspect;plan.left=-plan.right;
+    plan.updateProjectionMatrix();
+  }
+  function applyProjection(){
+    const next=projection.value==='orthographic'?plan:perspective;
+    if(camera===next)return;
+    const offset=camera.position.clone().sub(controls.target);
+    const slope=Math.tan(perspective.fov*Math.PI/360);
+    next.up.copy(camera.up);
+    next.zoom=1;
+    if(next===plan){
+      orthoSize(offset.length()*slope);
+      plan.position.copy(camera.position);
+    }else{
+      const distance=plan.top/(plan.zoom*slope);
+      perspective.position.copy(controls.target).addScaledVector(offset.normalize(),Math.min(distance,controls.maxDistance));
+    }
+    camera=next;controls.object=camera;
+    camera.updateProjectionMatrix();controls.update();render();
+  }
   function frame(){
     const key=$('#view').value, view=config.views[key];
-    camera = key==='plan' ? plan : perspective;
-    controls.object=camera;
-    camera.zoom=1;
-    camera.up.set(0,1,0);
+    camera=perspective;controls.object=camera;
+    camera.zoom=1;camera.up.set(0,1,0);
+    camera.fov=view?view[2]:34;
+    const slope=Math.tan(camera.fov*Math.PI/360);
     if(view){
-      camera.fov=view[2];camera.position.fromArray(view[3]);controls.target.fromArray(view[4]);
-    }else if(camera===plan){
+      camera.position.fromArray(view[3]);controls.target.fromArray(view[4]);
+    }else if(key==='plan'){
       const D=Math.max(size.z,size.x/perspective.aspect)*.55;
-      plan.left=-D*perspective.aspect; plan.right=-plan.left;
-      plan.top=D; plan.bottom=-D;
-      plan.position.copy(center).add(new T.Vector3(0,60,.0001));
+      camera.position.copy(center).add(new T.Vector3(0,D/slope+size.y*.5,.0001));
       controls.target.copy(center);
     }else{
-      camera.fov=34;
       const axis=new T.Vector3(.30,1,.72).normalize();
       const right=new T.Vector3().crossVectors(camera.up,axis).normalize();
       const up=new T.Vector3().crossVectors(axis,right);
-      const slope=Math.tan(camera.fov*Math.PI/360);
       let distance=0;
       for(const x of [-.5,.5]) for(const y of [-.5,.5]) for(const z of [-.5,.5]){
         const corner=new T.Vector3(x,y,z).multiply(size);
@@ -190,23 +217,25 @@ async function init(){
       camera.position.copy(center).addScaledVector(axis,distance);
       controls.target.copy(center);
     }
-    camera.updateProjectionMatrix();controls.update();render();
+    camera.updateProjectionMatrix();controls.update();applyProjection();render();
   }
   function resize(){
-    renderer.setSize(innerWidth,innerHeight);perspective.aspect=viewAspect();perspective.updateProjectionMatrix();render();
+    renderer.setSize(innerWidth,innerHeight);perspective.aspect=viewAspect();perspective.updateProjectionMatrix();
+    orthoSize(plan.top);render();
   }
   async function measure(){
     const times=[];
     for(let i=0;i<4;i++){
       times.push(await new Promise(requestAnimationFrame));render();
     }
-    return {camera:[...camera.position.toArray(),...controls.target.toArray(),camera.fov??0,perspective.aspect,...camera.projectionMatrix.elements],
+    return {projection:camera.type,camera:[...camera.position.toArray(),...controls.target.toArray(),camera.fov??0,perspective.aspect,...camera.projectionMatrix.elements],
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       frameIntervalMs:(times[3]-times[0])/3};
   }
   for(const key of Object.keys(config.views)) $('#view').add(new Option('Camera '+key,key));
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
   for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility()};
+  projection.onchange=applyProjection;
   $('#view').onchange=$('#reset').onclick=frame;
   window.addEventListener('resize',()=>{resize();if(!config.views[document.querySelector("#view").value])frame()});
   api.initialMs=performance.now();window.preview=api;
