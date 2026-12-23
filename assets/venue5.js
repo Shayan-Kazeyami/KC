@@ -1,0 +1,185 @@
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $ = s => document.querySelector(s);
+function fail(e){ window.failed = $('#status').textContent = String(e); console.error(e) }
+async function init(){
+  const build=document.body.dataset.build;
+  const split=document.body.dataset.compare==='yes';
+  const requested=new URLSearchParams(location.search).get('with');
+  const second=['v21','v4-01','v4-11'].includes(requested)?requested:'v4-01';
+  const stacked=()=>split && innerWidth<740;
+  const viewAspect=()=>innerWidth/innerHeight*(split?(stacked()?2:.5):1);
+  if(split){$('#against').value=second;$('#against').onchange=e=>location.search='?with='+e.target.value} const config = await (await fetch('assets/views5.json')).json(); if(build==='v21') config.views={};
+  document.title = $('h1').textContent = config.title;
+  const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search==='?capture'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  document.body.append(renderer.domElement);
+  const scene = new T.Scene(), perspective = new T.PerspectiveCamera(42,1,.022,250);
+  const plan = new T.OrthographicCamera(-1,1,1,-1,.01,250);
+  let camera=perspective;
+  scene.background = new T.Color('#171925');
+  scene.add(new T.HemisphereLight(0xffffff,0x99aaff,1.4));
+  const keyLight=new T.DirectionalLight(0xffefdd,2.15);keyLight.position.set(-3,4,4);scene.add(keyLight);
+  const rimLight=new T.DirectionalLight(0xc4e5ff,1.6);rimLight.position.set(3,2,-2);scene.add(rimLight);
+  // A studio reflection environment generated locally for glossy surfaces.
+  const w=256,h=128,px=new Float32Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=x/w,v=y/h, k=(y*w+x)*4;
+    const strip=(c,r)=>Math.exp(-(((u-c)/r)**2)-(((v-.52)/.31)**6));
+    const warm=strip(.17,.023)*3.4+strip(.69,.015)*2.9;
+    const cool=strip(.41,.027)*3+strip(.92,.012)*4.1;
+    const fill=.045+.17*v;
+    px.set([fill+warm+.64*cool,fill+.79*warm+.84*cool,fill+.51*warm+cool,1],k);
+  }
+  const studio=new T.DataTexture(px,w,h,T.RGBAFormat,T.FloatType);
+  studio.mapping=T.EquirectangularReflectionMapping;studio.needsUpdate=true;
+  const gen=new T.PMREMGenerator(renderer), probe=gen.fromEquirectangular(studio);
+  gen.dispose();studio.dispose();
+  const controls = new OrbitControls(camera,renderer.domElement);
+  controls.maxDistance = 220;
+  controls.minDistance = .15;
+  const decoder = new DRACOLoader().setDecoderPath('./assets/vendor/examples/jsm/libs/draco/gltf/').setWorkerLimit(2);
+  const loader = new GLTFLoader().setDRACOLoader(decoder);
+  const api = {views:config.views,mode:null,measure};
+  const groups = {};
+  let floor='both',busy=false,box,center,size;
+  const pressed = (id,on) => $('#'+id).setAttribute('aria-pressed',String(on));
+  function render(){
+    // Clip only empty space outside the venue. Keep a short near plane indoors.
+    if(box && camera===perspective){
+      const gap=box.distanceToPoint(camera.position);
+      const near=Math.max(.035,gap*.8);
+      const far=Math.max(60,camera.position.distanceTo(center)+size.length()*.6);
+      if(camera.near!==near||camera.far!==far){
+        camera.near=near;camera.far=far;camera.updateProjectionMatrix();
+      }
+    }
+    if(split && groups.other){
+      const W=innerWidth,H=innerHeight,w=stacked()?W:Math.floor(W/2),h=stacked()?Math.floor(H/2):H;
+      renderer.setScissorTest(true);
+      for(const [index,mode] of ['candidate','other'].entries()){
+        for(const [key,pair] of Object.entries(groups)){
+          pair[0].visible=key===mode && floor!=='upper';
+          pair[1].visible=key===mode && floor!=='main';
+        }
+        const x=stacked()?0:index*w,y=stacked()?(1-index)*h:0;
+        renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
+        renderer.render(scene,camera);
+      }
+      renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);
+      $('output').textContent='Linked cameras';return;
+    }
+    renderer.render(scene,camera);
+
+    const r = renderer.info.render;
+    $('output').textContent = r.calls+' draws Â· '+r.triangles.toLocaleString()+' triangles';
+  }
+  controls.addEventListener('change',render);
+  // Render once at rest. Reduce fill cost on touch screens while navigating.
+  const compact=()=>innerWidth<720 || navigator.deviceMemory<=4;
+  controls.addEventListener('start',()=>{if(compact())renderer.setPixelRatio(Math.min(devicePixelRatio,1))});
+  controls.addEventListener('end',()=>{if(compact()){renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));render()}});
+  function release(name){
+    for(const group of groups[name]){
+      scene.remove(group);
+      group.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();
+        for(const mat of [o.material].flat()){
+          for(const value of Object.values(mat))if(value?.isTexture)value.dispose();
+          mat.dispose();
+        }
+      });
+    }
+    delete groups[name];
+    renderer.renderLists.dispose();
+  }
+  function visibility(){
+    for(const key of ['main','upper','both']) pressed(key,key===floor);
+    for(const [name,pair] of Object.entries(groups)){
+      pair[0].visible = name===api.mode && floor!=='upper';
+      pair[1].visible = name===api.mode && floor!=='main';
+    }
+    render();
+  }
+  async function switchTo(mode){
+    if(busy || api.mode===mode) return;
+    busy=true;
+    $('#status').textContent='Opening '+build.toUpperCase()+'â€¦';
+    if(!split && compact() && api.mode && groups[api.mode]) release(api.mode);
+    if(!groups[mode]){
+      const pair=[];
+      for(const floor of ['main','upper']){
+        const obj = (await loader.loadAsync('models/'+(mode==='other'?second:build)+'/'+floor+'.glb')).scene;
+        obj.traverse(n=>{
+          const m=n.material;
+          if(m?.isMeshStandardMaterial && /Blown glass|Distillate|Brushed shaker|Aluminum|Can print/.test(m.name)){
+            m.envMap=probe.texture;m.envMapIntensity=/steel|Aluminum/.test(m.name)?.39:.82;
+          }
+        });
+        obj.visible=false;scene.add(obj);pair.push(obj);
+      }
+      groups[mode]=pair;
+      if(!box){
+        box = new T.Box3().setFromObject(pair[0]).expandByObject(pair[1]);
+        center = box.getCenter(new T.Vector3());size = box.getSize(new T.Vector3());
+      }
+    }
+    api.mode=mode;
+    visibility();
+    $('#status').textContent='';busy=false;
+  }
+  function frame(){
+    const key=$('#view').value, view=config.views[key];
+    camera = key==='plan' ? plan : perspective;
+    controls.object=camera;
+    camera.zoom=1;
+    camera.up.set(0,1,0);
+    if(view){
+      camera.fov=view[2];camera.position.fromArray(view[3]);controls.target.fromArray(view[4]);
+    }else if(camera===plan){
+      const D=Math.max(size.z,size.x/perspective.aspect)*.55;
+      plan.left=-D*perspective.aspect; plan.right=-plan.left;
+      plan.top=D; plan.bottom=-D;
+      plan.position.copy(center).add(new T.Vector3(0,60,.0001));
+      controls.target.copy(center);
+    }else{
+      camera.fov=34;
+      const axis=new T.Vector3(.30,1,.72).normalize();
+      const right=new T.Vector3().crossVectors(camera.up,axis).normalize();
+      const up=new T.Vector3().crossVectors(axis,right);
+      const slope=Math.tan(camera.fov*Math.PI/360);
+      let distance=0;
+      for(const x of [-.5,.5]) for(const y of [-.5,.5]) for(const z of [-.5,.5]){
+        const corner=new T.Vector3(x,y,z).multiply(size);
+        distance=Math.max(distance,corner.dot(axis)+Math.max(
+          1.12*Math.abs(corner.dot(right))/camera.aspect,1.31*Math.abs(corner.dot(up)))/slope);
+      }
+      camera.position.copy(center).addScaledVector(axis,distance);
+      controls.target.copy(center);
+    }
+    camera.updateProjectionMatrix();controls.update();render();
+  }
+  function resize(){
+    renderer.setSize(innerWidth,innerHeight);perspective.aspect=viewAspect();perspective.updateProjectionMatrix();render();
+  }
+  async function measure(){
+    const times=[];
+    for(let i=0;i<4;i++){
+      times.push(await new Promise(requestAnimationFrame));render();
+    }
+    return {camera:[...camera.position.toArray(),...controls.target.toArray(),camera.fov??0,perspective.aspect,...camera.projectionMatrix.elements],
+      triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
+      frameIntervalMs:(times[3]-times[0])/3};
+  }
+  for(const key of Object.keys(config.views)) $('#view').add(new Option('Camera '+key,key));
+  resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
+  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility()};
+  $('#view').onchange=$('#reset').onclick=frame;
+  window.addEventListener('resize',()=>{resize();if(!config.views[document.querySelector("#view").value])frame()});
+  api.initialMs=performance.now();window.preview=api;
+}
+init().catch(fail);
+
+
+
