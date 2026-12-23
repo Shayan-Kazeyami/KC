@@ -81,7 +81,7 @@ async function init(){
     renderer.render(scene,camera);
 
     const r = renderer.info.render;
-    $('output').textContent = r.calls+' draws Â· '+r.triangles.toLocaleString()+' triangles';
+    $('output').textContent = r.calls+' draws · '+r.triangles.toLocaleString()+' triangles';
   }
   controls.addEventListener('change',render);
   // Render once at rest. Reduce fill cost on touch screens while navigating.
@@ -137,7 +137,7 @@ async function init(){
   async function switchTo(mode){
     if(busy || api.mode===mode) return;
     busy=true;
-    $('#status').textContent='Opening '+build.toUpperCase()+'â€¦';
+    $('#status').textContent='Opening '+build.toUpperCase()+'…';
     if(!split && compact() && api.mode && groups[api.mode]) release(api.mode);
     if(!groups[mode]){
       const pair=await loadFloors(mode==='other'?second:build);
