@@ -41,7 +41,17 @@ async function init(){
   let floor='both',busy=false,box,center,size;
   const pressed = (id,on) => $('#'+id).setAttribute('aria-pressed',String(on));
   function render(){
+    // Clip only empty space outside the venue. Keep a short near plane indoors.
+    if(box && camera===perspective){
+      const gap=box.distanceToPoint(camera.position);
+      const near=Math.max(.035,gap*.8);
+      const far=Math.max(60,camera.position.distanceTo(center)+size.length()*.6);
+      if(camera.near!==near||camera.far!==far){
+        camera.near=near;camera.far=far;camera.updateProjectionMatrix();
+      }
+    }
     renderer.render(scene,camera);
+
     const r = renderer.info.render;
     $('output').textContent = r.calls+' draws · '+r.triangles.toLocaleString()+' triangles';
   }
