@@ -5,13 +5,20 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $ = s => document.querySelector(s);
 function fail(e){ window.failed = $('#status').textContent = String(e); console.error(e) }
 async function init(){
-  const build=document.body.dataset.build;
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
-  const second=['v21','v4-01','v4-11'].includes(requested)?requested:'v4-01';
+  const originalPair=split && requested==='v21-v23';
+  const build=originalPair?'v21':document.body.dataset.build;
+  const second=originalPair?'v23':(['v21','v23','v4-01','v4-11'].includes(requested)?requested:'v4-01');
   const stacked=()=>split && innerWidth<740;
   const viewAspect=()=>innerWidth/innerHeight*(split?(stacked()?2:.5):1);
-  if(split){$('#against').value=second;$('#against').onchange=e=>location.search='?with='+e.target.value} const config = await (await fetch('assets/views5.json')).json(); if(build==='v21') config.views={};
+  if(split){
+    if(originalPair) $('#lefttag').textContent='V21 · Original';
+    $('#against').value=originalPair?'v21-v23':second;
+    $('#against').onchange=e=>location.search='?with='+e.target.value;
+  }
+  const config = await (await fetch('assets/views5.json')).json();
+  if(build==='v21'||build==='v23') config.views={};
   document.title = $('h1').textContent = config.title;
   const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search==='?capture'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
