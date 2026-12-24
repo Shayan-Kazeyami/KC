@@ -8,25 +8,25 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const selection=['v5-06','v5-v5-06','v5-05','v5-v5-05','v5-03','v5-v5-03','v5-02','v21','v23','r04','v4-01','v4-11','v21-v23'].includes(requested)?requested:'v5-06';
-  const build=originalPair?'v21':split && selection==='v5-06'?'v5-05':split && selection==='v5-05'?'v5-03':split && selection==='v5-03'?'v5-02':document.body.dataset.build;
-  const second=originalPair?'v23':selection==='v5-v5-06'?'v5-06':selection==='v5-v5-05'?'v5-05':selection==='v5-v5-03'?'v5-03':selection;
+  const releases=['v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
+  const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
+  const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
   const stacked=()=>split && innerWidth<740;
   const viewAspect=()=>innerWidth/innerHeight*(split?(stacked()?2:.5):1);
   if(split){
     if(originalPair) $('#lefttag').textContent='V21 · Original';
-    if(build==='v5-05') $('#lefttag').textContent='V5-05 · Previous';
-    if(build==='v5-03') $('#lefttag').textContent='V5-03 · Previous';
-    if(build==='v5-02') $('#lefttag').textContent='V5-02 · Previous';
+    if(releases.includes(build)) $('#lefttag').textContent=build.toUpperCase()+' · Previous';
     $('#against').value=selection;
     $('#against').onchange=e=>location.search='?with='+e.target.value;
   }
-  const modern=v=>v==='v5-06'||v==='v5-05'||v==='v5-02'||v==='v5-03';
-  const release506=build==='v5-06'||(split && second==='v5-06');
-  const current=release506||build==='v5-05'||(split && second==='v5-05');
-  const latest=current||build==='v5-03'||(split && second==='v5-03');
-  const revised=modern(build)||(split && modern(second));
-  const config = await (await fetch(release506?'assets/views506.json':current?'assets/views505.json':latest?'assets/views503.json':revised?'assets/views502.json':'assets/views5.json')).json();
+  const modern=v=>releases.includes(v);
+  const activeVersion=split?second:build;
+  const wallBuild=v=>modern(v)&&releases.indexOf(v)<releases.indexOf('v5-06');
+  const release506=wallBuild(activeVersion)||activeVersion==='v5-06';
+  const current=release506||activeVersion==='v5-05';
+  const latest=current||activeVersion==='v5-03';
+  const config = await (await fetch('assets/views'+(modern(activeVersion)?activeVersion.slice(1).replace('-',''):'5')+'.json')).json();
   if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
   const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search==='?capture'});
@@ -67,7 +67,7 @@ async function init(){
   function lightPass(version){
     const active=modern(version);
     const inside=active && interior;
-    lamps.forEach((lamp,i)=>lamp.visible=inside && (i<4 || version==='v5-06' || (i<6 && version==='v5-05')));
+    lamps.forEach((lamp,i)=>lamp.visible=inside && (i<4 || wallBuild(version) || version==='v5-06' || (i<6 && version==='v5-05')));
     keyLight.intensity=inside?1.25:2.15;
     rimLight.intensity=inside?.82:1.6;
   }
@@ -75,7 +75,7 @@ async function init(){
     // Clip only empty space outside the venue. Keep a short near plane indoors.
     if(box && camera===perspective){
       const gap=box.distanceToPoint(camera.position);
-      const near=Math.max(.035,gap*.8);
+      const near=Math.max(wallBuild(activeVersion)?.085:.035,gap*.8);
       const far=Math.max(60,camera.position.distanceTo(center)+size.length()*.6);
       if(camera.near!==near||camera.far!==far){
         camera.near=near;camera.far=far;camera.updateProjectionMatrix();
@@ -178,6 +178,9 @@ async function init(){
       for(const obj of pair){
         obj.traverse(n=>{
           const m=n.material;
+          if(m && obj===pair[1] && wallBuild(mode==='other'?second:build) && !m.transparent){
+            m.polygonOffset=true; m.polygonOffsetUnits=-2;
+          }
           if(m?.isMeshStandardMaterial && /Blown glass|Distillate|Brushed shaker|Aluminum|Can print/.test(m.name)){
             m.envMap=probe.texture;m.envMapIntensity=/steel|Aluminum/.test(m.name)?.39:.82;
           }
@@ -271,7 +274,7 @@ async function init(){
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       frameIntervalMs:(times[3]-times[0])/3};
   }
-  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'tabs':'Cooler / pull tabs','dj':'DJ desk reverse','backwall':'Service wall','junction':'Bar wall junction','pendants':'Hall pendants','returnwall':'Pier reverse','5651':'Swing / 5651','5649':'Marquee / 5649','5639':'DJ aisle / 5639','5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
+  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'5645':'Lounge to bar / 5645','5646':'Lounge oblique / 5646','walk5643':'Walkthrough 5643 / 18','walk5647':'Walkthrough 5647 / 18','tabs':'Cooler / pull tabs','dj':'DJ desk reverse','backwall':'Service wall','junction':'Bar wall junction','pendants':'Hall pendants','returnwall':'Pier reverse','5651':'Swing / 5651','5649':'Marquee / 5649','5639':'DJ aisle / 5639','5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
