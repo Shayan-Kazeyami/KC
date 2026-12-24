@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-31','v5-30','v5-29','v5-28','v5-27','v5-26','v5-25','v5-24','v5-23','v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-32','v5-31','v5-30','v5-29','v5-28','v5-27','v5-26','v5-25','v5-24','v5-23','v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -29,7 +29,7 @@ async function init(){
   const config = await (await fetch('assets/views'+(modern(activeVersion)?activeVersion.slice(1).replace('-',''):'5')+'.json')).json();
   if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
-  if(['v5-27','v5-28','v5-29','v5-30','v5-31'].includes(activeVersion)){for (const part of ['logdepthbuf_pars_vertex','logdepthbuf_pars_fragment']) T.ShaderChunk[part]=T.ShaderChunk[part].replace(/varying float vFragDepth/g,'centroid varying float vFragDepth');} const renderer = new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:modern(activeVersion) && releases.indexOf(activeVersion)<releases.indexOf('v5-08'),preserveDrawingBuffer:location.search==='?capture'});
+  if(['v5-27','v5-28','v5-29','v5-30','v5-31','v5-32'].includes(activeVersion)){for (const part of ['logdepthbuf_pars_vertex','logdepthbuf_pars_fragment']) T.ShaderChunk[part]=T.ShaderChunk[part].replace(/varying float vFragDepth/g,'centroid varying float vFragDepth');} const renderer = new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:modern(activeVersion) && releases.indexOf(activeVersion)<releases.indexOf('v5-08'),preserveDrawingBuffer:location.search==='?capture'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   document.body.append(renderer.domElement);
   const scene = new T.Scene(), perspective = new T.PerspectiveCamera(42,1,.022,250);
@@ -84,11 +84,11 @@ async function init(){
 
 
   }
-          // A soft highlight response in display space, isolated to the new pane.
+            // A soft highlight response in display space, isolated to the new pane.
   let glowState;
   function glow28(pair){
     const W=renderer.domElement.width,H=renderer.domElement.height;
-    if(!W||!H||!['v5-28','v5-29','v5-30','v5-31'].includes(pair?second:build))return;
+    if(!W||!H||!['v5-28','v5-29','v5-30','v5-31','v5-32'].includes(pair?second:build))return;
     if(!glowState){
       const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
       const uniforms={source:{value:null},stepUV:{value:new T.Vector2()},interior31:{value:0},revised:{value:0},limit:{value:new T.Vector2()},original:{value:null},nearGlow:{value:null}};
@@ -106,8 +106,12 @@ async function init(){
           float blue=smoothstep(.12,.32,c.b-c.r)*smoothstep(.74,.98,c.b)*smoothstep(.50,.76,c.g);
           float white=smoothstep(.735,.96,l)*mix(.24,1.,smoothstep(.015,.085,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));
           if(revised>2.5 || (revised>1.5 && rightPane())){white*=mix(.36,1.18,smoothstep(.03,.125,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));}
-          if(revised>2.5 && rightPane() && interior31>.5){
+          if((revised>3.5 || (revised>2.5 && rightPane())) && interior31>.5){
             white+=.59*smoothstep(.54,.91,l)*smoothstep(.03,.19,max(c.r,c.b)-min(c.r,c.b));
+            blue*=.78;
+          }
+          if(revised>3.5 && rightPane() && interior31>.5){
+            white=.69*smoothstep(.68,.97,l)+.51*smoothstep(.69,1.,max(c.r,c.b))*smoothstep(.05,.31,max(c.r,c.b)-c.g);
             blue*=.78;
           }
           return mix(c*white,vec3(.13,.39,1.)*2.25,blue);
@@ -122,9 +126,13 @@ async function init(){
         float cool=smoothstep(.005,.18,halo.b-halo.r);
         haze=core*vec3(.84,.81,.77)+halo*mix(vec3(1.5,1.4,1.27),vec3(2.4,3.2,5.9),cool);if(revised>2.5 || (revised>1.5 && rightPane()))haze+=halo*vec3(.28,.18,.11)+cool*halo.b*vec3(.09,.095,.05);
       }
-      if(revised>2.5 && rightPane() && interior31>.5){
+      if((revised>3.5 || (revised>2.5 && rightPane())) && interior31>.5){
         vec3 t=base.rgb;
-        base.rgb=t+vec3(.61,.52,.46)*t*t*(1.-t)*1.28;
+        if(revised>3.5 && rightPane()){
+          vec3 lit=t*t*(1.-t);
+          base.rgb=t*vec3(.96,.946,.962)+vec3(.82,.71,.63)*lit+vec3(.001,.003,.012)*(1.-t);
+          haze*=vec3(1.32,1.26,1.24);
+        }else base.rgb=t+vec3(.61,.52,.46)*t*t*(1.-t)*1.28;
         haze+=sampleAt(v)*vec3(.64,.51,.35);
       }
       if(rightPane()||revised>.5)base.rgb+=(1.-base.rgb)*(1.-exp(-haze));gl_FragColor=base;`);
@@ -141,7 +149,7 @@ async function init(){
     renderer.copyFramebufferToTexture(tex);renderer.info.autoReset=false;
     const pos=camera.position;
     u.interior31.value=camera===perspective && pos.x> -3.55 && pos.x<20.86 && pos.z<1.45 && pos.z> -14.34 && pos.y<5.58 ? 1:0;
-    u.revised.value=(pair?second:build)==="v5-31"?3:(pair?second:build)==="v5-30"?2:(pair?second:build)==="v5-29"?1:0;u.limit.value.set(pair&&!stacked()?.5:0,pair&&stacked()?.5:1);
+    u.revised.value=(pair?second:build)==="v5-32"?4:(pair?second:build)==="v5-31"?3:(pair?second:build)==="v5-30"?2:(pair?second:build)==="v5-29"?1:0;u.limit.value.set(pair&&!stacked()?.5:0,pair&&stacked()?.5:1);
     function draw(mat,input,out,x,y){
       u.stepUV.value.set(x/W,y/H);u.source.value=input;quad.material=mat;
       renderer.setRenderTarget(out);renderer.render(scene,cam);
@@ -155,6 +163,125 @@ async function init(){
 
 
 
+  // KC interior optics. One depth-tested batch per level, hidden outside.
+  function fixtureLight(root,upper){
+    const points=[],tints=[],radii=[],corners=[];
+    function add(x,y,z,r,c){
+      for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+        points.push(x,y,z);tints.push(...c);radii.push(r);corners.push(s,t);
+      }
+    }
+    if(upper){
+      for(const [x,z] of [[-1.72,-.51],[-2.14,-3.48],[-2.09,-6.60]])add(x,4.08,z,.50,[.09,.24,.55]);
+    }else{
+      for(const [x,y,z] of [[3.49,3.2,-2.05],[6.11,3.2,-2.05],[3.49,3.2,-5.53],[6.17,3.2,-5.55],[5.42,3.2,-6.92],[11.28,4.04,-6.59],[11.28,4.04,-4.33],[14.87,4.04,-6.73],[14.87,4.04,-4.33],[18.24,4.04,-6.84],[18.24,4.04,-4.34]])add(x,y-.05,z,1.12,[1.,.66,.26]);
+      for(const x of [11.78,14.84,17.9])add(x,3.196,-10.34,.85,[1,.74,.4]);
+      for(const x of [9.21,10.05,12.37,12.98,15.36,16.34,17.64,18.87])add(x,2.91,-13.02,.49,[.94,.53,.19]);
+      for(const x of [10.88,17.75])add(x,1.5,x<12?-1.86:-1.98,.44,[.09,.26,.5]);
+      add(19.43,2.22,-13.78,1.42,[.12,.45,.84]);
+      for(const x of [10.5,11.45,12.4,13.35,14.3,15.25,16.2,17.15])add(x,2.19,-13.92,.82,[.43,.38,.24]);
+    }
+    const geo=new T.BufferGeometry();
+    for(const [name,values,n] of [['position',points,3],['radiance',tints,3],['radius',radii,1],['corner',corners,2]])geo.setAttribute(name,new T.Float32BufferAttribute(values,n));
+    const material=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,
+      vertexShader:`
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
+      attribute vec2 corner;attribute float radius;attribute vec3 radiance;varying vec2 uvLocal;varying vec3 tint;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        tint=radiance*smoothstep(.22,1.06,-p.z);uvLocal=corner;
+        p.xy+=corner*radius;p.z+=.065;gl_Position=projectionMatrix*p;
+        #include <logdepthbuf_vertex>
+      }`,
+      fragmentShader:`
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
+      varying vec2 uvLocal;varying vec3 tint;
+      void main(){
+        #include <logdepthbuf_fragment>
+        float d=length(uvLocal);
+        float a=(.34*exp(-d*d*94.)+.23*exp(-d*d*13.)+.086*exp(-d*d*3.7))*(1.-smoothstep(.7,1.,d));
+        gl_FragColor=vec4(tint,a);
+      }`});
+    const obj=new T.Mesh(geo,material);obj.renderOrder=90;obj.userData.kcFlare=true;obj.frustumCulled=false;root.add(obj);
+  }
+  function polished32(m){
+    if(!m||m.userData.kc32)return;
+    const name=m.name;
+    const games=/Burnished amber/.test(name),aisle=/Turf and polished/.test(name),bar=/Polished dark|Ebonized bar|Stained walnut|Stained table boards/.test(name);
+    const timber=/Timber and frames|Burnished copper enamel/.test(name),soffit=/Weathered bar soffit/.test(name),booth=/Booth cabinetry/.test(name);
+    const glass=/Bottle glass|Tinted spirits|Paper labels|Brushed shaker/.test(name),shelf=/Casework and equipment/.test(name),metal=/Diamond plate/.test(name);
+    if(!(games||aisle||bar||glass||shelf||timber||soffit||booth||metal))return;
+    m.userData.kc32=true;
+    m.customProgramCacheKey=()=> 'kc32'+name;
+    m.onBeforeCompile=shader=>{
+      const vary='varying vec3 kcP; varying vec3 kcN;\n';
+      shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n kcP=(modelMatrix*vec4(position,1.)).xyz; kcN=normalize(mat3(modelMatrix)*normal);');
+      shader.fragmentShader=vary+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 P=kcP,N=normalize(kcN),V=normalize(cameraPosition-P);
+        vec3 R=reflect(-V,N);
+        ${soffit||booth||timber?`
+          if(P.z< -7.62 && P.z> -8.64 && P.y<2.05 && P.x>10. && P.y>.89){
+            float bounce=exp(-pow(abs(P.y-1.53)*1.55,2.));
+            outgoingLight*=vec3(1.67,1.46,1.34)+bounce*vec3(.88,.65,.59);
+            outgoingLight+=vec3(.044,.024,.013)*bounce;
+          }
+          ${soffit?`
+            float grain=.86+.085*sin(8.3*P.x+1.7*sin(P.z*3.))+.05*sin(P.z*9.+sin(P.x*9.3))+.04*sin(52.*P.x+P.z*18.);
+            float blue=exp(-pow(abs(P.z+12.86)*.75,2.));
+            float lobe=exp(-pow(abs(R.x)*6.,2.))*smoothstep(.05,.68,abs(R.z));
+            outgoingLight=grain*(outgoingLight*vec3(.59,.63,.78)+vec3(.023,.057,.143)*blue+vec3(.12,.091,.063)*lobe);
+          `:''}
+          ${booth?`
+            if(P.y>4.20 && P.x<.2 && P.z> -9.7){
+              float edge=.5+.5*cos((P.z+.52)*2.07);
+              outgoingLight*=mix(vec3(.50,.37,.24),vec3(.86,.70,.46),edge);
+            }
+          `:''}
+        ` :glass||shelf?`
+          if(P.z< -13.65 && P.x>9.4 && P.x<18.6 && P.y>1.55 && P.y<3.29){
+            float strip=exp(-pow(abs(P.y-2.04)*4.1,2.))+ .65*exp(-pow(abs(P.y-2.40)*6.,2.));
+            ${glass?`
+             float rim=pow(1.-abs(dot(N,V)),3.);
+             outgoingLight+=vec3(1.,.83,.43)*(.14+.39*strip+.5*rim)+vec3(.22,.4,.78)*pow(abs(R.x),16.);
+            `:`
+             float wash=strip*(.6+.4*N.z*N.z);
+             outgoingLight+=vec3(1.,.80,.47)*wash*.34+vec3(.028,.09,.245)*smoothstep(2.3,3.,P.y);
+            `}
+          }
+        `:`
+          if(N.y>.88 && V.y>0. && ${games?'P.z< -2.55':aisle?'P.z< -8.1 && P.x>9.1':'true'}){
+            float ripple=sin(140.*P.x+sin(75.*P.z))*sin(P.z*134.)+.5*sin(dot(P.xz,vec2(83.,26.)));
+            R=normalize(R+vec3(.017,.046,.016)*ripple);
+            vec3 spec=vec3(0.);
+            for(int i=0;i<${games?6:metal?1:3};++i){
+              float fi=float(i);
+              vec3 L=${games?'vec3(11.28+floor(fi*.5)*3.48,4.04,mix(-6.71,-4.33,mod(fi,2.)))':metal?'vec3(1.49,3.,1.45)':'vec3(11.78+fi*3.06,3.24,-10.34)'};
+              if(P.z> -2.55 && P.x>9.)L=vec3(11.28+fi*3.48,4.04,-4.33);
+              vec3 D=L-P;
+              vec3 delta=R-normalize(D);
+              float spot=dot(delta.xz,delta.xz)+delta.y*delta.y*.22;
+              spec+=vec3(1.,.66,.31)*(${bar?'1.05':'0.156'}*exp(-spot*${bar?'86.':'38.'})+.024*exp(-spot*10.))/(1.+.067*dot(D,D));
+            }
+            ${bar||aisle?`
+             vec3 ray=R*max(0.,(-13.91-P.z)/min(-.001,R.z));
+             vec3 img=P+ray;
+             float band=exp(-pow(abs(img.y-2.26)*1.8,2.))*smoothstep(9.,10.,img.x)*(1.-smoothstep(18.,19.,img.x));
+             spec+=band*vec3(.25,.24,.185)*smoothstep(.01,.3,-R.z);
+            `:''}
+            ${aisle?`
+              float d=1.-smoothstep(-9.9,-8.8,P.z);
+              float m=.99+.078*sin(P.x*6.+sin(P.z*5.))*sin(P.z*4.+sin(P.x*8.));
+              outgoingLight*=mix(vec3(1.),vec3(.61,.71,.8)*m,d);
+              spec*=.48;
+            `:''}
+            outgoingLight+=spec*(.52+.48*pow(1.-V.y,2.))*${metal?'.21':'1.'};
+          }
+        `}
+        #include <opaque_fragment>`);
+    };
+  }
 function fitVenue(bounds,root){
     for(const child of root.children) if(!child.userData.kcStreet)bounds.expandByObject(child);
     return bounds;
@@ -163,6 +290,7 @@ function fitVenue(bounds,root){
     const eye=camera.position;
     const indoors=camera===perspective && eye.y<5.58 && eye.x> -3.55 && eye.x<20.86 && eye.z<1.45 && eye.z> -14.34;
     for(const pair of Object.values(groups)) for(const group of pair) for(const child of group.children){
+      if(child.userData.kcFlare)child.visible=indoors;
       if(child.userData.kcCeiling)child.visible=indoors && eye.y<(eye.z< -8.62 && eye.x>9.1 ? 3.43 : 5.51);
       if(child.userData.kcStreet)child.visible=indoors;
     }
@@ -278,7 +406,7 @@ function fitVenue(bounds,root){
            if(/Walkthrough[ _]Ceiling/.test(tag))n.userData.kcCeiling=true;
            if(/Street[ _]context/.test(tag))n.userData.kcStreet=true;
           const m=n.material;
-          if(m && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
+          if(m && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
             const counter=/Polished dark/.test(m.name), games=/Burnished amber/.test(m.name);
             m.customProgramCacheKey=()=>counter?'kcTop521':games?'kcGames521':'kcAisle521';
             m.onBeforeCompile=shader=>{
@@ -318,7 +446,11 @@ function fitVenue(bounds,root){
             m.envMap=probe.texture;m.envMapIntensity=/steel|Aluminum/.test(m.name)?.39:.82;
           }
         });
-        obj.visible=false;scene.add(obj);
+        if((mode==='other'?second:build)==='v5-32'){
+           obj.traverse(o=>{if(o.isMesh)polished32(o.material);});
+           fixtureLight(obj,obj===pair[1]);
+         }
+         obj.visible=false;scene.add(obj);
       }
       groups[mode]=pair;
       if(!box || (split && second==='r04')){
@@ -364,7 +496,7 @@ function fitVenue(bounds,root){
   }
   function frame(){
     const key=$('#view').value, view=config.views[key];
-    if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31'].includes(build) && groups[api.mode] && !view){
+    if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32'].includes(build) && groups[api.mode] && !view){
       const selected=groups[api.mode],bounds=new T.Box3();
       if(floor!=='upper')fitVenue(bounds,selected[0]);
       if(floor!=='main')fitVenue(bounds,selected[1]);
@@ -417,7 +549,7 @@ function fitVenue(bounds,root){
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
-  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31'].includes(build) && !config.views[$('#view').value])frame()};
+  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32'].includes(build) && !config.views[$('#view').value])frame()};
   projection.onchange=applyProjection;
   $('#view').onchange=$('#reset').onclick=frame;
   window.addEventListener('resize',()=>{resize();if(!config.views[document.querySelector("#view").value])frame()});
