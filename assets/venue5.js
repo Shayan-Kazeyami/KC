@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-30','v5-29','v5-28','v5-27','v5-26','v5-25','v5-24','v5-23','v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-31','v5-30','v5-29','v5-28','v5-27','v5-26','v5-25','v5-24','v5-23','v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -29,7 +29,7 @@ async function init(){
   const config = await (await fetch('assets/views'+(modern(activeVersion)?activeVersion.slice(1).replace('-',''):'5')+'.json')).json();
   if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
-  if(['v5-27','v5-28','v5-29','v5-30'].includes(activeVersion)){for (const part of ['logdepthbuf_pars_vertex','logdepthbuf_pars_fragment']) T.ShaderChunk[part]=T.ShaderChunk[part].replace(/varying float vFragDepth/g,'centroid varying float vFragDepth');} const renderer = new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:modern(activeVersion) && releases.indexOf(activeVersion)<releases.indexOf('v5-08'),preserveDrawingBuffer:location.search==='?capture'});
+  if(['v5-27','v5-28','v5-29','v5-30','v5-31'].includes(activeVersion)){for (const part of ['logdepthbuf_pars_vertex','logdepthbuf_pars_fragment']) T.ShaderChunk[part]=T.ShaderChunk[part].replace(/varying float vFragDepth/g,'centroid varying float vFragDepth');} const renderer = new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:modern(activeVersion) && releases.indexOf(activeVersion)<releases.indexOf('v5-08'),preserveDrawingBuffer:location.search==='?capture'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   document.body.append(renderer.domElement);
   const scene = new T.Scene(), perspective = new T.PerspectiveCamera(42,1,.022,250);
@@ -84,18 +84,18 @@ async function init(){
 
 
   }
-        // A soft highlight response in display space, isolated to the new pane.
+          // A soft highlight response in display space, isolated to the new pane.
   let glowState;
   function glow28(pair){
     const W=renderer.domElement.width,H=renderer.domElement.height;
-    if(!W||!H||!['v5-28','v5-29','v5-30'].includes(pair?second:build))return;
+    if(!W||!H||!['v5-28','v5-29','v5-30','v5-31'].includes(pair?second:build))return;
     if(!glowState){
       const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
-      const uniforms={source:{value:null},stepUV:{value:new T.Vector2()},revised:{value:0},limit:{value:new T.Vector2()},original:{value:null},nearGlow:{value:null}};
+      const uniforms={source:{value:null},stepUV:{value:new T.Vector2()},interior31:{value:0},revised:{value:0},limit:{value:new T.Vector2()},original:{value:null},nearGlow:{value:null}};
       function pass(body){return new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,
         vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
         fragmentShader:`varying vec2 v;uniform sampler2D source,original,nearGlow;uniform vec2 stepUV,limit;
-        uniform float revised;
+        uniform float revised,interior31;
         bool rightPane(){return v.x>=limit.x && v.y<=limit.y;}
         bool newLight(){return revised>1.5 || (revised>.5 && rightPane());}
         vec3 sampleAt(vec2 p){vec2 guard=.51/vec2(textureSize(source,0));
@@ -105,7 +105,11 @@ async function init(){
         vec3 bright(vec3 c){float l=dot(c,vec3(.27,.56,.17));if(newLight()){
           float blue=smoothstep(.12,.32,c.b-c.r)*smoothstep(.74,.98,c.b)*smoothstep(.50,.76,c.g);
           float white=smoothstep(.735,.96,l)*mix(.24,1.,smoothstep(.015,.085,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));
-          if(revised>1.5 && rightPane()){white*=mix(.36,1.18,smoothstep(.03,.125,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));}
+          if(revised>2.5 || (revised>1.5 && rightPane())){white*=mix(.36,1.18,smoothstep(.03,.125,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))));}
+          if(revised>2.5 && rightPane() && interior31>.5){
+            white+=.59*smoothstep(.54,.91,l)*smoothstep(.03,.19,max(c.r,c.b)-min(c.r,c.b));
+            blue*=.78;
+          }
           return mix(c*white,vec3(.13,.39,1.)*2.25,blue);
         }
         return c*smoothstep(.70,.96,l+.10*(max(c.r,max(c.g,c.b))-l));}
@@ -116,7 +120,12 @@ async function init(){
       if(newLight()){
         vec3 core=texture2D(nearGlow,v).rgb, halo=sampleAt(v);
         float cool=smoothstep(.005,.18,halo.b-halo.r);
-        haze=core*vec3(.84,.81,.77)+halo*mix(vec3(1.5,1.4,1.27),vec3(2.4,3.2,5.9),cool);if(revised>1.5 && rightPane())haze+=halo*vec3(.28,.18,.11)+cool*halo.b*vec3(.09,.095,.05);
+        haze=core*vec3(.84,.81,.77)+halo*mix(vec3(1.5,1.4,1.27),vec3(2.4,3.2,5.9),cool);if(revised>2.5 || (revised>1.5 && rightPane()))haze+=halo*vec3(.28,.18,.11)+cool*halo.b*vec3(.09,.095,.05);
+      }
+      if(revised>2.5 && rightPane() && interior31>.5){
+        vec3 t=base.rgb;
+        base.rgb=t+vec3(.61,.52,.46)*t*t*(1.-t)*1.28;
+        haze+=sampleAt(v)*vec3(.64,.51,.35);
       }
       if(rightPane()||revised>.5)base.rgb+=(1.-base.rgb)*(1.-exp(-haze));gl_FragColor=base;`);
       const quad=new T.Mesh(new T.PlaneGeometry(2,2),extract);quad.frustumCulled=false;scene.add(quad);
@@ -130,7 +139,9 @@ async function init(){
       for(const rt of [a,b,c])rt.setSize(Math.ceil(W/4),Math.ceil(H/4));
     }
     renderer.copyFramebufferToTexture(tex);renderer.info.autoReset=false;
-    u.revised.value=(pair?second:build)==="v5-30"?2:(pair?second:build)==="v5-29"?1:0;u.limit.value.set(pair&&!stacked()?.5:0,pair&&stacked()?.5:1);
+    const pos=camera.position;
+    u.interior31.value=camera===perspective && pos.x> -3.55 && pos.x<20.86 && pos.z<1.45 && pos.z> -14.34 && pos.y<5.58 ? 1:0;
+    u.revised.value=(pair?second:build)==="v5-31"?3:(pair?second:build)==="v5-30"?2:(pair?second:build)==="v5-29"?1:0;u.limit.value.set(pair&&!stacked()?.5:0,pair&&stacked()?.5:1);
     function draw(mat,input,out,x,y){
       u.stepUV.value.set(x/W,y/H);u.source.value=input;quad.material=mat;
       renderer.setRenderTarget(out);renderer.render(scene,cam);
@@ -144,7 +155,18 @@ async function init(){
 
 
 
-function render(){
+function fitVenue(bounds,root){
+    for(const child of root.children) if(!child.userData.kcStreet)bounds.expandByObject(child);
+    return bounds;
+  }
+  function render(){
+    const eye=camera.position;
+    const indoors=camera===perspective && eye.y<5.58 && eye.x> -3.55 && eye.x<20.86 && eye.z<1.45 && eye.z> -14.34;
+    for(const pair of Object.values(groups)) for(const group of pair) for(const child of group.children){
+      if(child.userData.kcCeiling)child.visible=indoors && eye.y<(eye.z< -8.62 && eye.x>9.1 ? 3.43 : 5.51);
+      if(child.userData.kcStreet)child.visible=indoors;
+    }
+
     // Clip only empty space outside the venue. Keep a short near plane indoors.
     if(box && camera===perspective){
       const gap=box.distanceToPoint(camera.position);
@@ -252,8 +274,11 @@ function render(){
       const pair=await loadFloors(mode==='other'?second:build);
       for(const obj of pair){
         obj.traverse(n=>{
+           const tag=n.userData.name||n.name||'';
+           if(/Walkthrough[ _]Ceiling/.test(tag))n.userData.kcCeiling=true;
+           if(/Street[ _]context/.test(tag))n.userData.kcStreet=true;
           const m=n.material;
-          if(m && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
+          if(m && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
             const counter=/Polished dark/.test(m.name), games=/Burnished amber/.test(m.name);
             m.customProgramCacheKey=()=>counter?'kcTop521':games?'kcGames521':'kcAisle521';
             m.onBeforeCompile=shader=>{
@@ -298,7 +323,7 @@ function render(){
       groups[mode]=pair;
       if(!box || (split && second==='r04')){
         box ??= new T.Box3();
-        box.expandByObject(pair[0]).expandByObject(pair[1]);
+        fitVenue(fitVenue(box,pair[0]),pair[1]);
         center = box.getCenter(new T.Vector3());size = box.getSize(new T.Vector3());
       }
     }
@@ -339,10 +364,10 @@ function render(){
   }
   function frame(){
     const key=$('#view').value, view=config.views[key];
-    if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30'].includes(build) && groups[api.mode] && !view){
+    if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31'].includes(build) && groups[api.mode] && !view){
       const selected=groups[api.mode],bounds=new T.Box3();
-      if(floor!=='upper')bounds.expandByObject(selected[0]);
-      if(floor!=='main')bounds.expandByObject(selected[1]);
+      if(floor!=='upper')fitVenue(bounds,selected[0]);
+      if(floor!=='main')fitVenue(bounds,selected[1]);
       center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3());
     }
     interior=!!view && key!=='shutter';
@@ -392,7 +417,7 @@ function render(){
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
-  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30'].includes(build) && !config.views[$('#view').value])frame()};
+  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31'].includes(build) && !config.views[$('#view').value])frame()};
   projection.onchange=applyProjection;
   $('#view').onchange=$('#reset').onclick=frame;
   window.addEventListener('resize',()=>{resize();if(!config.views[document.querySelector("#view").value])frame()});
