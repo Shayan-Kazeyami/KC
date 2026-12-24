@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-23','v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -193,7 +193,7 @@ async function init(){
       for(const obj of pair){
         obj.traverse(n=>{
           const m=n.material;
-          if(m && ['v5-21','v5-22'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
+          if(m && ['v5-21','v5-22','v5-23'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
             const counter=/Polished dark/.test(m.name), games=/Burnished amber/.test(m.name);
             m.customProgramCacheKey=()=>counter?'kcTop521':games?'kcGames521':'kcAisle521';
             m.onBeforeCompile=shader=>{
@@ -279,7 +279,7 @@ async function init(){
   }
   function frame(){
     const key=$('#view').value, view=config.views[key];
-    if(!split && ['v5-21','v5-22'].includes(build) && groups[api.mode] && !view){
+    if(!split && ['v5-21','v5-22','v5-23'].includes(build) && groups[api.mode] && !view){
       const selected=groups[api.mode],bounds=new T.Box3();
       if(floor!=='upper')bounds.expandByObject(selected[0]);
       if(floor!=='main')bounds.expandByObject(selected[1]);
@@ -292,9 +292,9 @@ async function init(){
     const slope=Math.tan(camera.fov*Math.PI/360);
     if(view){
       camera.position.fromArray(view[3]);controls.target.fromArray(view[4]);
-      const minAspect=key==='shutter'?1.15:key==='5625'?.75:0;
+      const minAspect=/^detail[1-8]$/.test(key)?1.49:key==='shutter'?1.15:key==='5625'?.75:0;
       if(perspective.aspect<minAspect){
-        camera.fov=Math.min(106,360/Math.PI*Math.atan(slope*minAspect/perspective.aspect));
+        camera.fov=Math.min(119,360/Math.PI*Math.atan(slope*minAspect/perspective.aspect));
       }
     }else if(key==='plan'){
       const D=Math.max(size.z,size.x/perspective.aspect)*.55;
@@ -332,7 +332,7 @@ async function init(){
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
-  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22'].includes(build) && !config.views[$('#view').value])frame()};
+  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22','v5-23'].includes(build) && !config.views[$('#view').value])frame()};
   projection.onchange=applyProjection;
   $('#view').onchange=$('#reset').onclick=frame;
   window.addEventListener('resize',()=>{resize();if(!config.views[document.querySelector("#view").value])frame()});
