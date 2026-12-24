@@ -8,17 +8,21 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const build=originalPair?'v21':document.body.dataset.build;
-  const second=originalPair?'v23':(['v5-02','v21','v23','r04','v4-01','v4-11'].includes(requested)?requested:'v5-02');
+  const selection=['v5-03','v5-v5-03','v5-02','v21','v23','r04','v4-01','v4-11','v21-v23'].includes(requested)?requested:'v5-03';
+  const build=originalPair?'v21':split && selection==='v5-03'?'v5-02':document.body.dataset.build;
+  const second=originalPair?'v23':selection==='v5-v5-03'?'v5-03':selection;
   const stacked=()=>split && innerWidth<740;
   const viewAspect=()=>innerWidth/innerHeight*(split?(stacked()?2:.5):1);
   if(split){
     if(originalPair) $('#lefttag').textContent='V21 · Original';
-    $('#against').value=originalPair?'v21-v23':second;
+    if(build==='v5-02') $('#lefttag').textContent='V5-02 · Previous';
+    $('#against').value=selection;
     $('#against').onchange=e=>location.search='?with='+e.target.value;
   }
-  const revised=build==='v5-02'||(split && second==='v5-02');
-  const config = await (await fetch(revised?'assets/views502.json':'assets/views5.json')).json();
+  const modern=v=>v==='v5-02'||v==='v5-03';
+  const latest=build==='v5-03'||(split && second==='v5-03');
+  const revised=modern(build)||(split && modern(second));
+  const config = await (await fetch(latest?'assets/views503.json':revised?'assets/views502.json':'assets/views5.json')).json();
   if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
   const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search==='?capture'});
@@ -82,13 +86,16 @@ async function init(){
         }
         const x=stacked()?0:index*w,y=stacked()?(1-index)*h:0;
         renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
-        lightPass(mode==='other' && second==='v5-02');
+        lightPass(modern(mode==='other'?second:build));
+        const offset=latest && mode==='candidate' && ['cooler','cans','counter'].includes($('#view').value)?2.268:0;
+        camera.position.z+=offset;
         renderer.render(scene,camera);
+        camera.position.z-=offset;
       }
       renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);
       $('output').textContent='Linked cameras';return;
     }
-    lightPass(build==='v5-02');
+    lightPass(modern(build));
     renderer.render(scene,camera);
 
     const r = renderer.info.render;
@@ -126,7 +133,7 @@ async function init(){
       for(const floor of ['main','upper']){
         pair.push((await loader.loadAsync('models/'+version+'/'+floor+'.glb')).scene);
       }
-      if(version==='v5-02'){
+      if(modern(version) && !lamps.length){
         for(const [x,y,z,color,power,range] of [
           [1.1,2.6,-.42,0xd3eaff,11,6],[4.1,3.05,-3.7,0xffcc91,9,6],
           [12.8,3.98,-5.7,0xffd399,12,7],[-2,5.69,-6.32,0xffdbad,4,4]
@@ -221,8 +228,9 @@ async function init(){
     const slope=Math.tan(camera.fov*Math.PI/360);
     if(view){
       camera.position.fromArray(view[3]);controls.target.fromArray(view[4]);
-      if(key==='shutter' && perspective.aspect<1.15){
-        camera.fov=Math.min(106,360/Math.PI*Math.atan(slope*1.15/perspective.aspect));
+      const minAspect=key==='shutter'?1.15:key==='5625'?.75:0;
+      if(perspective.aspect<minAspect){
+        camera.fov=Math.min(106,360/Math.PI*Math.atan(slope*minAspect/perspective.aspect));
       }
     }else if(key==='plan'){
       const D=Math.max(size.z,size.x/perspective.aspect)*.55;
@@ -256,7 +264,9 @@ async function init(){
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       frameIntervalMs:(times[3]-times[0])/3};
   }
-  for(const key of Object.keys(config.views)) $('#view').add(new Option(({shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
+  for(const key of Object.keys(config.views)) $('#view').add(new Option(({shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
+  const initialView=new URLSearchParams(location.search).get('view');
+  if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
   for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility()};
   projection.onchange=applyProjection;
