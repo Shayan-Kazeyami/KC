@@ -9,7 +9,7 @@ async function init(){
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
   const build=originalPair?'v21':document.body.dataset.build;
-  const second=originalPair?'v23':(['v21','v23','r04','v4-01','v4-11'].includes(requested)?requested:'v4-01');
+  const second=originalPair?'v23':(['v5-02','v21','v23','r04','v4-01','v4-11'].includes(requested)?requested:'v5-02');
   const stacked=()=>split && innerWidth<740;
   const viewAspect=()=>innerWidth/innerHeight*(split?(stacked()?2:.5):1);
   if(split){
@@ -17,7 +17,8 @@ async function init(){
     $('#against').value=originalPair?'v21-v23':second;
     $('#against').onchange=e=>location.search='?with='+e.target.value;
   }
-  const config = await (await fetch('assets/views5.json')).json();
+  const revised=build==='v5-02'||(split && second==='v5-02');
+  const config = await (await fetch(revised?'assets/views502.json':'assets/views5.json')).json();
   if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
   const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search==='?capture'});
@@ -53,6 +54,14 @@ async function init(){
   const groups = {};
   let floor='both',busy=false,box,center,size;
   const pressed = (id,on) => $('#'+id).setAttribute('aria-pressed',String(on));
+  let interior=false;
+  const lamps=[];
+  function lightPass(active){
+    const inside=active && interior;
+    for(const lamp of lamps)lamp.visible=inside;
+    keyLight.intensity=inside?1.25:2.15;
+    rimLight.intensity=inside?.82:1.6;
+  }
   function render(){
     // Clip only empty space outside the venue. Keep a short near plane indoors.
     if(box && camera===perspective){
@@ -73,11 +82,13 @@ async function init(){
         }
         const x=stacked()?0:index*w,y=stacked()?(1-index)*h:0;
         renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
+        lightPass(mode==='other' && second==='v5-02');
         renderer.render(scene,camera);
       }
       renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);
       $('output').textContent='Linked cameras';return;
     }
+    lightPass(build==='v5-02');
     renderer.render(scene,camera);
 
     const r = renderer.info.render;
@@ -114,6 +125,15 @@ async function init(){
       const pair=[];
       for(const floor of ['main','upper']){
         pair.push((await loader.loadAsync('models/'+version+'/'+floor+'.glb')).scene);
+      }
+      if(version==='v5-02'){
+        for(const [x,y,z,color,power,range] of [
+          [1.1,2.6,-.42,0xd3eaff,11,6],[4.1,3.05,-3.7,0xffcc91,9,6],
+          [12.8,3.98,-5.7,0xffd399,12,7],[-2,5.69,-6.32,0xffdbad,4,4]
+        ]){
+          const lamp=new T.PointLight(color,power,range,2);
+          lamp.position.set(x,y,z);lamp.visible=false;lamps.push(lamp);scene.add(lamp);
+        }
       }
       return pair;
     }
@@ -194,12 +214,16 @@ async function init(){
   }
   function frame(){
     const key=$('#view').value, view=config.views[key];
+    interior=!!view && key!=='shutter';
     camera=perspective;controls.object=camera;
     camera.zoom=1;camera.up.set(0,1,0);
     camera.fov=view?view[2]:34;
     const slope=Math.tan(camera.fov*Math.PI/360);
     if(view){
       camera.position.fromArray(view[3]);controls.target.fromArray(view[4]);
+      if(key==='shutter' && perspective.aspect<1.15){
+        camera.fov=Math.min(106,360/Math.PI*Math.atan(slope*1.15/perspective.aspect));
+      }
     }else if(key==='plan'){
       const D=Math.max(size.z,size.x/perspective.aspect)*.55;
       camera.position.copy(center).add(new T.Vector3(0,D/slope+size.y*.5,.0001));
@@ -232,7 +256,7 @@ async function init(){
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       frameIntervalMs:(times[3]-times[0])/3};
   }
-  for(const key of Object.keys(config.views)) $('#view').add(new Option('Camera '+key,key));
+  for(const key of Object.keys(config.views)) $('#view').add(new Option(({shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
   for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility()};
   projection.onchange=applyProjection;
