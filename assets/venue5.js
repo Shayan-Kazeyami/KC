@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -93,9 +93,11 @@ async function init(){
         renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
         lightPass(mode==='other'?second:build);
         const offset=latest && ['v5','v5-02'].includes(build) && mode==='candidate' && ['cooler','cans','counter','tabs'].includes($('#view').value)?2.268:0;
+        const bayShift=mode==='candidate' && activeVersion==='v5-11' && build!=='v5-11' && ['cans','tabs','cooler','turfedge','5651','5639','walk5643'].includes($('#view').value)?.862:0;
+        camera.position.x-=bayShift;
         camera.position.z+=offset;
         renderer.render(scene,camera);
-        camera.position.z-=offset;
+        camera.position.z-=offset;camera.position.x+=bayShift;
       }
       renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);
       $('output').textContent='Linked cameras';return;
@@ -274,7 +276,7 @@ async function init(){
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       frameIntervalMs:(times[3]-times[0])/3};
   }
-  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'entrance':'Entrance setback','treads':'Long stair joints','reveal':'Bar wall return','sill':'Overlook sill','turfedge':'Games floor joint','exterior':'Rear exterior','rearcut':'Service wall cutaway','5645':'Lounge to bar / 5645','5646':'Lounge oblique / 5646','walk5643':'Walkthrough 5643 / 18','walk5647':'Walkthrough 5647 / 18','tabs':'Cooler / pull tabs','dj':'DJ desk reverse','backwall':'Service wall','junction':'Bar wall junction','pendants':'Hall pendants','returnwall':'Pier reverse','5651':'Swing / 5651','5649':'Marquee / 5649','5639':'DJ aisle / 5639','5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
+  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'gamespan':'Games room length','boothwidth':'Upper booth width','5709':'U booth / 5709','entrance':'Entrance setback','treads':'Long stair joints','reveal':'Bar wall return','sill':'Overlook sill','turfedge':'Games floor joint','exterior':'Rear exterior','rearcut':'Service wall cutaway','5645':'Lounge to bar / 5645','5646':'Lounge oblique / 5646','walk5643':'Walkthrough 5643 / 18','walk5647':'Walkthrough 5647 / 18','tabs':'Cooler / pull tabs','dj':'DJ desk reverse','backwall':'Service wall','junction':'Bar wall junction','pendants':'Hall pendants','returnwall':'Pier reverse','5651':'Swing / 5651','5649':'Marquee / 5649','5639':'DJ aisle / 5639','5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
