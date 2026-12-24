@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -71,7 +71,7 @@ async function init(){
     lamps.forEach((lamp,i)=>lamp.visible=inside && (i<4 || wallBuild(version) || version==='v5-06' || (i<6 && version==='v5-05')));
     keyLight.intensity=inside?1.25:2.15;
     rimLight.intensity=inside?.82:1.6;
-    const freshKC=['v5-16','v5-17'].includes(version);
+    const freshKC=['v5-16','v5-17','v5-18'].includes(version);
     const nightKC=inside && (freshKC || version==='v5-15') && camera===perspective && camera.position.y<6.05 && camera.position.x<21.04 && camera.position.x>-4.35 && camera.position.z<1.68 && camera.position.z>-14.45;
     skyKC.intensity=nightKC?.84:1.4;
     if(nightKC){keyLight.intensity=.87;rimLight.intensity=.49}
