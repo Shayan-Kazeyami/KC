@@ -8,23 +8,25 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const selection=['v5-05','v5-v5-05','v5-03','v5-v5-03','v5-02','v21','v23','r04','v4-01','v4-11','v21-v23'].includes(requested)?requested:'v5-05';
-  const build=originalPair?'v21':split && selection==='v5-05'?'v5-03':split && selection==='v5-03'?'v5-02':document.body.dataset.build;
-  const second=originalPair?'v23':selection==='v5-v5-05'?'v5-05':selection==='v5-v5-03'?'v5-03':selection;
+  const selection=['v5-06','v5-v5-06','v5-05','v5-v5-05','v5-03','v5-v5-03','v5-02','v21','v23','r04','v4-01','v4-11','v21-v23'].includes(requested)?requested:'v5-06';
+  const build=originalPair?'v21':split && selection==='v5-06'?'v5-05':split && selection==='v5-05'?'v5-03':split && selection==='v5-03'?'v5-02':document.body.dataset.build;
+  const second=originalPair?'v23':selection==='v5-v5-06'?'v5-06':selection==='v5-v5-05'?'v5-05':selection==='v5-v5-03'?'v5-03':selection;
   const stacked=()=>split && innerWidth<740;
   const viewAspect=()=>innerWidth/innerHeight*(split?(stacked()?2:.5):1);
   if(split){
     if(originalPair) $('#lefttag').textContent='V21 · Original';
+    if(build==='v5-05') $('#lefttag').textContent='V5-05 · Previous';
     if(build==='v5-03') $('#lefttag').textContent='V5-03 · Previous';
     if(build==='v5-02') $('#lefttag').textContent='V5-02 · Previous';
     $('#against').value=selection;
     $('#against').onchange=e=>location.search='?with='+e.target.value;
   }
-  const modern=v=>v==='v5-05'||v==='v5-02'||v==='v5-03';
-  const current=build==='v5-05'||(split && second==='v5-05');
+  const modern=v=>v==='v5-06'||v==='v5-05'||v==='v5-02'||v==='v5-03';
+  const release506=build==='v5-06'||(split && second==='v5-06');
+  const current=release506||build==='v5-05'||(split && second==='v5-05');
   const latest=current||build==='v5-03'||(split && second==='v5-03');
   const revised=modern(build)||(split && modern(second));
-  const config = await (await fetch(current?'assets/views505.json':latest?'assets/views503.json':revised?'assets/views502.json':'assets/views5.json')).json();
+  const config = await (await fetch(release506?'assets/views506.json':current?'assets/views505.json':latest?'assets/views503.json':revised?'assets/views502.json':'assets/views5.json')).json();
   if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
   const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search==='?capture'});
@@ -65,7 +67,7 @@ async function init(){
   function lightPass(version){
     const active=modern(version);
     const inside=active && interior;
-    lamps.forEach((lamp,i)=>lamp.visible=inside && (i<4 || version==='v5-05'));
+    lamps.forEach((lamp,i)=>lamp.visible=inside && (i<4 || version==='v5-06' || (i<6 && version==='v5-05')));
     keyLight.intensity=inside?1.25:2.15;
     rimLight.intensity=inside?.82:1.6;
   }
@@ -90,7 +92,7 @@ async function init(){
         const x=stacked()?0:index*w,y=stacked()?(1-index)*h:0;
         renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
         lightPass(mode==='other'?second:build);
-        const offset=latest && build!=='v5-03' && mode==='candidate' && ['cooler','cans','counter'].includes($('#view').value)?2.268:0;
+        const offset=latest && ['v5','v5-02'].includes(build) && mode==='candidate' && ['cooler','cans','counter','tabs'].includes($('#view').value)?2.268:0;
         camera.position.z+=offset;
         renderer.render(scene,camera);
         camera.position.z-=offset;
@@ -140,7 +142,8 @@ async function init(){
         for(const [x,y,z,color,power,range] of [
           [1.1,2.6,-.42,0xd3eaff,11,6],[4.1,3.05,-3.7,0xffcc91,9,6],
           [12.8,3.98,-5.7,0xffd399,12,7],[-2,5.69,-6.32,0xffdbad,4,4],
-          ...(current?[[14.55,3.12,-10.15,0xffdcaa,7.5,6.4],[16.7,3.1,-1.54,0xffcc8d,3.4,4.6]]:[])
+          ...(current?[[14.55,3.12,-10.15,0xffdcaa,7.5,6.4],[16.7,3.1,-1.54,0xffcc8d,3.4,4.6]]:[]),
+          ...(release506?[[14.45,2.95,-1.03,0xffab5a,6,4.8],[5.99,2.45,-10.55,0x99dfff,7,4.8],[-2.18,5.38,-2.33,0xffc37c,6,5.8],[10.94,3.16,-1.28,0xffde98,5,4.6]]:[])
         ]){
           const lamp=new T.PointLight(color,power,range,2);
           lamp.position.set(x,y,z);lamp.visible=false;lamps.push(lamp);scene.add(lamp);
@@ -268,7 +271,7 @@ async function init(){
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       frameIntervalMs:(times[3]-times[0])/3};
   }
-  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
+  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'tabs':'Cooler / pull tabs','dj':'DJ desk reverse','backwall':'Service wall','junction':'Bar wall junction','pendants':'Hall pendants','returnwall':'Pier reverse','5651':'Swing / 5651','5649':'Marquee / 5649','5639':'DJ aisle / 5639','5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
