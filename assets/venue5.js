@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -64,19 +64,24 @@ async function init(){
   const pressed = (id,on) => $('#'+id).setAttribute('aria-pressed',String(on));
   let interior=false;
   const lamps=[];
+  const accentsKC=[[19.38,2.53,-13.64,0x75cfff,.83,2.2],[10.6,2.19,-13.69,0xffdfa1,1.5,2.6],[14,2.19,-13.69,0xffdfa1,1.6,2.6],[17.3,2.19,-13.69,0xffdfa1,1.5,2.6],[-2.1,4.32,-6.57,0x759dff,.42,1.65],[-2.12,4.32,-3.45,0x759dff,.42,1.65],[-1.86,4.33,-.5,0x759dff,.42,1.65]].map(([x,y,z,c,p,r])=>{const l=new T.PointLight(c,p,r,2);l.position.set(x,y,z);l.visible=false;scene.add(l);return l});
   function lightPass(version){
     const active=modern(version);
     const inside=active && interior;
     lamps.forEach((lamp,i)=>lamp.visible=inside && (i<4 || wallBuild(version) || version==='v5-06' || (i<6 && version==='v5-05')));
     keyLight.intensity=inside?1.25:2.15;
     rimLight.intensity=inside?.82:1.6;
-    const nightKC=inside && version==='v5-15' && camera===perspective && camera.position.y<6.05 && camera.position.x<21.04 && camera.position.x>-4.35 && camera.position.z<1.68 && camera.position.z>-14.45;
+    const freshKC=version==='v5-16';
+    const nightKC=inside && (freshKC || version==='v5-15') && camera===perspective && camera.position.y<6.05 && camera.position.x<21.04 && camera.position.x>-4.35 && camera.position.z<1.68 && camera.position.z>-14.45;
     skyKC.intensity=nightKC?.84:1.4;
     if(nightKC){keyLight.intensity=.87;rimLight.intensity=.49}
     // Share the existing light budget across the hall, menu inserts and bar.
     const mapKC=[[1.1,2.6,-.42,0xd3eaff,11,6],[4.1,3.05,-3.7,0xffcc91,9,6],[12.8,3.98,-5.7,0xffd399,12,7],[-2,5.69,-6.32,0xffdbad,4,4],[14.55,3.12,-10.15,0xffdcaa,7.5,6.4],[16.7,3.1,-1.54,0xffcc8d,3.4,4.6],[14.45,2.95,-1.03,0xffab5a,6,4.8],[5.99,2.45,-10.55,0x99dfff,7,4.8],[-2.18,5.38,-2.33,0xffc37c,6,5.8],[10.94,3.16,-1.28,0xffde98,5,4.6]];
     const moodKC=[[11.86,2.71,-12.21,0xffce85,4.9,4.3],[4.5,3.06,-3.7,0xffc37e,13,7],[12.8,3.98,-5.7,0xffcb91,14,7],[-2,5.42,-6.32,0xffd29b,5.3,4],[14.84,3.12,-10.34,0xffcf88,9.4,6.2],[17.73,1.77,-1.92,0x94baff,.44,1.58],[18.23,2.76,-12.28,0xffce85,5.6,4.5],[17.83,3.79,-5.59,0xffcb83,12,6.5],[-2.18,5.38,-2.33,0xffc37c,6,5.8],[10.88,1.77,-1.81,0x94baff,.44,1.58]];
     if(lamps.length===10)lamps.forEach((lamp,i)=>{const [x,y,z,c,p,r]=(nightKC?moodKC:mapKC)[i];lamp.position.set(x,y,z);lamp.color.setHex(c);lamp.intensity=p;lamp.distance=r});
+    accentsKC.forEach(a=>a.visible=freshKC && nightKC);
+    if(freshKC && nightKC && lamps.length===10){lamps[0].position.x-=.4558;lamps[6].position.x-=.4558;lamps[1].intensity=17;lamps[8].position.z=-1.19;}
+
 
   }
   function render(){
@@ -284,7 +289,7 @@ async function init(){
       triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       frameIntervalMs:(times[3]-times[0])/3};
   }
-  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'barendmatch':'Window to bar','crosscap':'Cross wall','wallcaps':'Gallery wall tops','track':'Counter pendants','boothcap':'Divider detail','tabledetail':'Gallery table','barend':'Bar end','windowaisle':'Window aisle','eastline':'Wall heights','stonecorner':'Stone corner','fence':'Landing cables','decks':'DJ equipment','wheel':'Jog wheel','phones':'Headphones','pour':'Back bar bottles','barstool':'Bar stools','overlookbox':'Overlook opening','pier':'Stairs and bin','cuprack':'Game cups','ramprun':'Turf bar ramp','galleryrow':'Gallery overview','boothjoin':'Shared booth divider','westjoint':'West corner','rearline':'Parapet heights','endglass':'Bar end wall','insideglass':'Bar window inside','wash':'Basin recess','streetwall':'Street frontage','westcut':'West wall section','streetcorner':'Street corner','newlanding':'Landing and divider','station':'Bar register','gamespan':'Games room length','boothwidth':'Upper booth width','5709':'U booth / 5709','entrance':'Entrance setback','treads':'Long stair joints','reveal':'Bar wall return','sill':'Overlook sill','turfedge':'Games floor joint','exterior':'Rear exterior','rearcut':'Service wall cutaway','5645':'Lounge to bar / 5645','5646':'Lounge oblique / 5646','walk5643':'Walkthrough 5643 / 18','walk5647':'Walkthrough 5647 / 18','tabs':'Cooler / pull tabs','dj':'DJ desk reverse','backwall':'Service wall','junction':'Bar wall junction','pendants':'Hall pendants','returnwall':'Pier reverse','5651':'Swing / 5651','5649':'Marquee / 5649','5639':'DJ aisle / 5639','5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
+  for(const key of Object.keys(config.views)) $('#view').add(new Option(({'shortflight':'Games stair','speakers':'Gallery speakers','returnwall':'Booth return','wreath':'Holiday wreath','aisleplane':'Aisle alignment','aisleplan':'Aisle overhead','railturn':'Game rail','halltables':'Hall tables','eastjoin':'East corner','westjoin':'Service roof','webbing':'Window belts','pierface':'Pier face','exitbay':'Bar exit','djhall':'DJ booth','barendmatch':'Window to bar','crosscap':'Cross wall','wallcaps':'Gallery wall tops','track':'Counter pendants','boothcap':'Divider detail','tabledetail':'Gallery table','barend':'Bar end','windowaisle':'Window aisle','eastline':'Wall heights','stonecorner':'Stone corner','fence':'Landing cables','decks':'DJ equipment','wheel':'Jog wheel','phones':'Headphones','pour':'Back bar bottles','barstool':'Bar stools','overlookbox':'Overlook opening','pier':'Stairs and bin','cuprack':'Game cups','ramprun':'Turf bar ramp','galleryrow':'Gallery overview','boothjoin':'Shared booth divider','westjoint':'West corner','rearline':'Parapet heights','endglass':'Bar end wall','insideglass':'Bar window inside','wash':'Basin recess','streetwall':'Street frontage','westcut':'West wall section','streetcorner':'Street corner','newlanding':'Landing and divider','station':'Bar register','gamespan':'Games room length','boothwidth':'Upper booth width','5709':'U booth / 5709','entrance':'Entrance setback','treads':'Long stair joints','reveal':'Bar wall return','sill':'Overlook sill','turfedge':'Games floor joint','exterior':'Rear exterior','rearcut':'Service wall cutaway','5645':'Lounge to bar / 5645','5646':'Lounge oblique / 5646','walk5643':'Walkthrough 5643 / 18','walk5647':'Walkthrough 5647 / 18','tabs':'Cooler / pull tabs','dj':'DJ desk reverse','backwall':'Service wall','junction':'Bar wall junction','pendants':'Hall pendants','returnwall':'Pier reverse','5651':'Swing / 5651','5649':'Marquee / 5649','5639':'DJ aisle / 5639','5733':'Bar aisle · 5733','5726':'Stair rail · 5726','5728':'Hall tables · 5728',shutter:'Garage shutter',landing:'Stair landing','5666':'Looking downstairs','5621':'Hall staircase','5625':'Game lanes · 5625','5624':'Short stair · 5624','5626':'DJ divider · 5626','5633':'Swing passage · 5633','5729':'Bar to games · 5729','5631':'Bar aisle · 5631','5668':'Hall tables · 5668','5725':'Stair approach · 5725','5685':'Upper booth','5691':'Booth aisle','5673':'Upper counter'})[key]||'Camera '+key,key));
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
