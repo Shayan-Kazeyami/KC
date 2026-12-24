@@ -205,7 +205,7 @@ async function init(){
                   vec3 R=reflect(-V,vec3(0.,1.,0.));
                   float grain=clamp(dot(diffuseColor.rgb,vec3(.299,.587,.114)),0.,1.);
                   float shine=0.;
-                  float ripple=fract(sin(dot(floor(kcPos.xz*90.),vec2(17.21,41.77)))*2479.234);
+                  float ripple=0.5 + 0.16*sin(kcPos.x*111.+sin(kcPos.z*71.))*sin(kcPos.z*153.) + 0.09*sin(dot(kcPos.xz,vec2(246.,115.)));
                   R=normalize(R+vec3(0.,.12*(ripple-.5),.04*(ripple-.5)));
                   for(int i=0;i<3;i++){
                     vec3 lamp=${games?'vec3(11.27+float(i)*3.48,4.04,-5.5)':'vec3(11.78+float(i)*3.06,3.14,-10.34)'};
