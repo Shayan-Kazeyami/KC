@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -193,6 +193,39 @@ async function init(){
       for(const obj of pair){
         obj.traverse(n=>{
           const m=n.material;
+          if(m && (mode==='other'?second:build)==='v5-21' && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
+            const counter=/Polished dark/.test(m.name), games=/Burnished amber/.test(m.name);
+            m.customProgramCacheKey=()=>counter?'kcTop521':games?'kcGames521':'kcAisle521';
+            m.onBeforeCompile=shader=>{
+              const vary='varying vec3 kcPos; varying float kcUp;\n';
+              shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n kcPos=(modelMatrix*vec4(position,1.)).xyz; kcUp=normalize(mat3(modelMatrix)*normal).y;');
+              shader.fragmentShader=vary+shader.fragmentShader.replace('#include <opaque_fragment>',`
+                if(abs(kcUp)>0.94 && kcPos.y>0.88 && kcPos.x>9.08 && ${games?'kcPos.z < -2.6':'kcPos.z < -8.03'}){
+                  vec3 V=normalize(cameraPosition-kcPos);
+                  vec3 R=reflect(-V,vec3(0.,1.,0.));
+                  float grain=clamp(dot(diffuseColor.rgb,vec3(.299,.587,.114)),0.,1.);
+                  float shine=0.;
+                  float ripple=fract(sin(dot(floor(kcPos.xz*90.),vec2(17.21,41.77)))*2479.234);
+                  R=normalize(R+vec3(0.,.12*(ripple-.5),.04*(ripple-.5)));
+                  for(int i=0;i<3;i++){
+                    vec3 lamp=${games?'vec3(11.27+float(i)*3.48,4.04,-5.5)':'vec3(11.78+float(i)*3.06,3.14,-10.34)'};
+                    vec3 D=lamp-kcPos;
+                    float lobe=max(0.,dot(normalize(D),R));
+                    shine+=pow(lobe,${counter?'85.':'52.'})/(1.+dot(D,D)*.12);
+                  }
+                  ${counter?`for(int i=0;i<8;i++){
+                    float x=i==0?9.21:i==1?10.05:i==2?12.37:i==3?12.98:i==4?15.36:i==5?16.34:i==6?17.64:18.87;
+                    vec3 D=vec3(x,2.86,-13.02)-kcPos;
+                    shine+=pow(max(0.,dot(normalize(D),R)),155.)/(1.+dot(D,D)*.21);
+                  }`:''}
+                  float fres=.30+.70*pow(1.-max(0.,V.y),3.);
+                  outgoingLight+=vec3(1.,.69,.38)*shine*fres*${counter?'1.45':'(.72+1.16*grain)*smoothstep(.015,.083,grain)'};
+                }
+                #include <opaque_fragment>
+              `);
+            };
+          }
+
           if(m && obj===pair[1] && wallBuild(mode==='other'?second:build) && !m.transparent){
             m.polygonOffset=true; m.polygonOffsetUnits=-2;
           }
@@ -246,6 +279,12 @@ async function init(){
   }
   function frame(){
     const key=$('#view').value, view=config.views[key];
+    if(!split && build==='v5-21' && groups[api.mode] && !view){
+      const selected=groups[api.mode],bounds=new T.Box3();
+      if(floor!=='upper')bounds.expandByObject(selected[0]);
+      if(floor!=='main')bounds.expandByObject(selected[1]);
+      center=bounds.getCenter(new T.Vector3());size=bounds.getSize(new T.Vector3());
+    }
     interior=!!view && key!=='shutter';
     camera=perspective;controls.object=camera;
     camera.zoom=1;camera.up.set(0,1,0);
@@ -293,7 +332,7 @@ async function init(){
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
-  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility()};
+  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && build==='v5-21' && !config.views[$('#view').value])frame()};
   projection.onchange=applyProjection;
   $('#view').onchange=$('#reset').onclick=frame;
   window.addEventListener('resize',()=>{resize();if(!config.views[document.querySelector("#view").value])frame()});
