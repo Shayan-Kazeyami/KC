@@ -8,7 +8,7 @@ async function init(){
   const split=document.body.dataset.compare==='yes';
   const requested=new URLSearchParams(location.search).get('with');
   const originalPair=split && requested==='v21-v23';
-  const releases=['v5-36','v5-35','v5-34','v5-33','v5-32','v5-31','v5-30','v5-29','v5-28','v5-27','v5-26','v5-25','v5-24','v5-23','v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
+  const releases=['v5-37','v5-36','v5-35','v5-34','v5-33','v5-32','v5-31','v5-30','v5-29','v5-28','v5-27','v5-26','v5-25','v5-24','v5-23','v5-22','v5-21','v5-20','v5-19','v5-18','v5-17','v5-16','v5-15','v5-14','v5-13','v5-12','v5-11','v5-10','v5-09','v5-08','v5-07','v5-06','v5-05','v5-03','v5-02'];
   const selection=split && [...$('#against').options].some(o=>o.value===requested)?requested:releases[0];
   const build=originalPair?'v21':split?(releases[releases.indexOf(selection)+1] && releases.includes(selection)?releases[releases.indexOf(selection)+1]:'v5'):document.body.dataset.build;
   const second=originalPair?'v23':selection.startsWith('v5-v')?selection.slice(3):selection;
@@ -29,7 +29,7 @@ async function init(){
   const config = await (await fetch('assets/views'+(modern(activeVersion)?activeVersion.slice(1).replace('-',''):'5')+'.json')).json();
   if(['v21','v23','r04'].includes(build) || (split && second==='r04')) config.views={};
   document.title = $('h1').textContent = config.title;
-  if(['v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36'].includes(activeVersion)){for (const part of ['logdepthbuf_pars_vertex','logdepthbuf_pars_fragment']) T.ShaderChunk[part]=T.ShaderChunk[part].replace(/varying float vFragDepth/g,'centroid varying float vFragDepth');} const renderer = new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:modern(activeVersion) && releases.indexOf(activeVersion)<releases.indexOf('v5-08'),preserveDrawingBuffer:location.search==='?capture'});
+  if(['v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36','v5-37'].includes(activeVersion)){for (const part of ['logdepthbuf_pars_vertex','logdepthbuf_pars_fragment']) T.ShaderChunk[part]=T.ShaderChunk[part].replace(/varying float vFragDepth/g,'centroid varying float vFragDepth');} const renderer = new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:modern(activeVersion) && releases.indexOf(activeVersion)<releases.indexOf('v5-08'),preserveDrawingBuffer:location.search==='?capture'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   document.body.append(renderer.domElement);
   const scene = new T.Scene(), perspective = new T.PerspectiveCamera(42,1,.022,250);
@@ -88,7 +88,7 @@ async function init(){
   let glowState;
   function glow28(pair){
     const W=renderer.domElement.width,H=renderer.domElement.height;
-    if(!W||!H||!['v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36'].includes(pair?second:build))return;
+    if(!W||!H||!['v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36','v5-37'].includes(pair?second:build))return;
     if(!glowState){
       const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
       const uniforms={source:{value:null},stepUV:{value:new T.Vector2()},interior31:{value:0},revised:{value:0},limit:{value:new T.Vector2()},original:{value:null},nearGlow:{value:null}};
@@ -149,7 +149,7 @@ async function init(){
     renderer.copyFramebufferToTexture(tex);renderer.info.autoReset=false;
     const pos=camera.position;
     u.interior31.value=camera===perspective && pos.x> -3.55 && pos.x<20.86 && pos.z<1.45 && pos.z> -14.34 && pos.y<5.58 ? 1:0;
-    u.revised.value=['v5-32','v5-33','v5-34','v5-35','v5-36'].includes(pair?second:build)?4:(pair?second:build)==="v5-31"?3:(pair?second:build)==="v5-30"?2:(pair?second:build)==="v5-29"?1:0;u.limit.value.set(pair&&!stacked()?.5:0,pair&&stacked()?.5:1);
+    u.revised.value=['v5-32','v5-33','v5-34','v5-35','v5-36','v5-37'].includes(pair?second:build)?4:(pair?second:build)==="v5-31"?3:(pair?second:build)==="v5-30"?2:(pair?second:build)==="v5-29"?1:0;u.limit.value.set(pair&&!stacked()?.5:0,pair&&stacked()?.5:1);
     function draw(mat,input,out,x,y){
       u.stepUV.value.set(x/W,y/H);u.source.value=input;quad.material=mat;
       renderer.setRenderTarget(out);renderer.render(scene,cam);
@@ -406,7 +406,7 @@ function fitVenue(bounds,root){
            if(/Walkthrough[ _]Ceiling/.test(tag))n.userData.kcCeiling=true;
            if(/Street[ _]context/.test(tag))n.userData.kcStreet=true;
           const m=n.material;
-          if(m && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
+          if(m && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36','v5-37'].includes(mode==='other'?second:build) && /Turf and polished bar floor|Polished dark bar top|Burnished amber concrete/.test(m.name) && obj===pair[0]){
             const counter=/Polished dark/.test(m.name), games=/Burnished amber/.test(m.name);
             m.customProgramCacheKey=()=>counter?'kcTop521':games?'kcGames521':'kcAisle521';
             m.onBeforeCompile=shader=>{
@@ -446,9 +446,9 @@ function fitVenue(bounds,root){
             m.envMap=probe.texture;m.envMapIntensity=/steel|Aluminum/.test(m.name)?.39:.82;
           }
         });
-        if(['v5-32','v5-33','v5-34','v5-35','v5-36'].includes(mode==='other'?second:build)){
+        if(['v5-32','v5-33','v5-34','v5-35','v5-36','v5-37'].includes(mode==='other'?second:build)){
            obj.traverse(o=>{if(o.isMesh)polished32(o.material);});
-           fixtureLight(obj,obj===pair[1],['v5-35','v5-36'].includes(mode==='other'?second:build));
+           fixtureLight(obj,obj===pair[1],['v5-35','v5-36','v5-37'].includes(mode==='other'?second:build));
          }
          obj.visible=false;scene.add(obj);
       }
@@ -496,7 +496,7 @@ function fitVenue(bounds,root){
   }
   function frame(){
     const key=$('#view').value, view=config.views[key];
-    if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36'].includes(build) && groups[api.mode] && !view){
+    if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36','v5-37'].includes(build) && groups[api.mode] && !view){
       const selected=groups[api.mode],bounds=new T.Box3();
       if(floor!=='upper')fitVenue(bounds,selected[0]);
       if(floor!=='main')fitVenue(bounds,selected[1]);
@@ -549,7 +549,7 @@ function fitVenue(bounds,root){
   const initialView=new URLSearchParams(location.search).get('view');
   if(initialView && Object.hasOwn(config.views,initialView)) $('#view').value=initialView;
   resize();await switchTo('candidate');if(split){await switchTo('other');api.mode='candidate'}frame();
-  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36'].includes(build) && !config.views[$('#view').value])frame()};
+  for(const key of ['main','upper','both']) $('#'+key).onclick=()=>{floor=key;visibility();if(!split && ['v5-21','v5-22','v5-23','v5-24','v5-25','v5-26','v5-27','v5-28','v5-29','v5-30','v5-31','v5-32','v5-33','v5-34','v5-35','v5-36','v5-37'].includes(build) && !config.views[$('#view').value])frame()};
   projection.onchange=applyProjection;
   $('#view').onchange=$('#reset').onclick=frame;
   window.addEventListener('resize',()=>{resize();if(!config.views[document.querySelector("#view").value])frame()});
