@@ -361,7 +361,7 @@ function fitVenue(bounds,root){
     if(version!=='r04'){
       const pair=[];
       for(const floor of ['main','upper']){
-        pair.push((await loader.loadAsync('models/'+version+'/'+floor+'.glb')).scene);
+        pair.push((await loader.loadAsync('models/'+version+'/'+floor+'.glb'+(version==='v5-36'&&floor==='main'?'?light2':''))).scene);
       }
       if(modern(version) && !lamps.length){
         for(const [x,y,z,color,power,range] of [
