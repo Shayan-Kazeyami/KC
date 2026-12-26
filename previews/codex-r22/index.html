@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="./">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#19191e">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<title>Pretty Please KC · Codex R22</title>
+<style id="kc-codex-tabs">*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f6eee9;--faint:#b6adb4;--paper:#221f26;--accent:#ffc0ca;--line:#ffffff1a;--gap:clamp(14px,2.3vw,42px);--font:"Segoe UI",Arial,sans-serif}
+html,body{margin:0;height:100%;width:100%;overflow:hidden;overscroll-behavior:none;font:14px var(--font);background:#191921;color:var(--ink);-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse at 50% 43%,#302c34 0,#24232c 38%,#1b1b24 70%,#14151c 100%)}
+a,button,select,summary{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+a{text-decoration:none}
+button,select{border:0;background:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+svg{display:block;width:19px;height:19px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none;pointer-events:none}
+header,footer{position:absolute;z-index:4;pointer-events:none}
+header{left:0;top:0;right:0;padding:max(18px,env(safe-area-inset-top)) max(var(--gap),env(safe-area-inset-right)) 0 max(var(--gap),env(safe-area-inset-left));display:grid;align-items:center;grid-template-columns:1fr auto 1fr;column-gap:16px}
+article,aside{display:flex;align-items:center;gap:11px;filter:drop-shadow(0 1px 9px #151012)}
+article .flower{width:39px;height:39px;color:var(--accent)}
+.word{font:italic 600 26px/1.05 Georgia,serif;letter-spacing:-1.25px;white-space:nowrap;color:#fff3ed}
+.city{margin:5px 0 0 1px;font:600 9px/1.15 var(--font);text-transform:uppercase;letter-spacing:3.25px;color:var(--accent)}
+aside{align-items:flex-end;justify-content:center;flex-direction:column;gap:5px;white-space:nowrap;color:var(--faint);font-size:12px}
+h1{font:600 13px/1.2 var(--font);margin:0;color:var(--ink);letter-spacing:.04px}
+aside i,#help i{display:inline-block;width:3px;height:3px;vertical-align:middle;margin:0 7px 2px;background:#d8a5ad;border-radius:100%}
+header section,footer nav,.versions{pointer-events:auto;display:flex;align-items:center;background:rgba(30,28,35,.945);border:1px solid #ffffff21;box-shadow:inset 0 1px #ffffff05,0 8px 30px #0c0c1142;border-radius:17px;padding:5px}
+header section{gap:2px;font-weight:600;font-size:12px;position:relative}
+header section>a,summary,.versions a{border-radius:12px;display:flex;align-items:center;padding:11px 14px;min-height:37px;line-height:1.1;white-space:nowrap;color:#d2cdd1;transition:background .16s,color .16s}
+header section>a[aria-current]{background:var(--accent);color:#351f26;box-shadow:0 2px 10px #e59da314}
+summary::-webkit-details-marker{display:none}
+summary{list-style:none;gap:9px}
+summary::after{content:"";display:block;border:solid currentColor;border-width:0 1.5px 1.5px 0;width:5px;height:5px;margin-top:-3px;transform:rotate(45deg)}
+[open] summary::after{transform:rotate(225deg);margin-top:3px}
+[open] summary{color:var(--accent);background:#ffffff0c}
+.versions{display:none;position:absolute;right:0;top:calc(100% + 9px);width:250px;max-height:min(65dvh,530px);overflow:auto;scrollbar-width:thin;padding:7px;background:#201f26}
+[open] .versions{display:block}
+.versions a{padding:12px;min-height:38px;font-weight:500}
+.versions a:first-child{color:var(--accent);font-weight:600}
+#stage,canvas{position:absolute;inset:0;width:100%;height:100%}
+body[data-place] #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(13,12,17,.72),transparent min(17%,146px),transparent max(80%,calc(100% - 147px)),rgba(13,12,17,.64))}
+canvas{display:block;outline:none!important;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#status{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:17px;text-align:center;padding:32px;background:radial-gradient(ellipse at center,#282730aa,#17171e)}
+#status .flower{color:var(--accent);width:56px;height:56px}
+#phase{font:italic 26px/1.3 Georgia,serif;color:#fff2eb}
+progress{height:3px;width:min(240px,70vw);border:0;border-radius:100px;overflow:hidden;accent-color:var(--accent)}
+progress::-webkit-progress-bar{background-color:#ffffff17}
+progress::-webkit-progress-value{background-color:var(--accent);transition:width .3s}
+footer{bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;row-gap:11px;max-width:100%}
+nav{column-gap:2px;white-space:nowrap}
+nav button,.choose{height:41px;display:flex;align-items:center;justify-content:center;border-radius:12px;transition:background .16s;gap:8px;font-size:13px;font-weight:500}
+nav button{padding:0 13px;color:#efe9e7;min-width:40px}
+.arrows,.zoom{display:flex;align-items:center}
+.arrows button,.zoom button{padding:0;width:40px}
+#prev svg{transform:rotate(180deg)}
+#projection[aria-pressed=true]{color:var(--accent);background:#ffb8c511}
+nav .divider{height:21px;width:1px;background:#ffffff21;margin:0 6px}
+.choose{position:relative;background:#ffffff09;width:210px;color:var(--accent)}
+.choose svg{position:absolute;left:13px;width:17px}
+.choose svg.caret{right:11px;left:auto;width:15px;color:#ddd3d6}
+select{appearance:none;width:100%;min-width:0;height:100%;font-weight:600;padding:0 29px 0 39px;border-radius:11px;color:#fff7f4;overflow:hidden;text-overflow:ellipsis}
+select option{background:#28262e;font-size:14px;font-weight:400}
+#help{display:flex;justify-content:center;font-size:11px;line-height:1.4;color:#c4bdc2;white-space:nowrap;text-shadow:0 1px 5px #161016}
+#help .touch{display:none}
+.sr-only{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+@media(hover:hover){button:hover,.choose:hover,section>a:not([aria-current]):hover,summary:hover,.versions a:hover{background:#ffffff11;color:#fff}}
+@media(pointer:coarse){#help .desktop{display:none}#help .touch{display:inline}}
+@media(max-width:1130px){header section>a,summary{padding:10px 10px}article{gap:7px}article .flower{width:32px}.word{font-size:23px}h1{font-size:12px}aside{font-size:11px}}
+@media(max-width:975px){
+ header{grid-template-columns:1fr 1fr;padding-top:max(12px,env(safe-area-inset-top));row-gap:13px}
+ section{grid-column:1/3;grid-row:2;justify-self:center}
+ header section>a,summary{padding:10px 14px}article{gap:9px}}
+@media(max-width:695px){
+ :root{--gap:13px}header{column-gap:4px;row-gap:11px}
+ header section{gap:0;padding:4px;font-size:11.5px;border-radius:14px}
+ header section>a,summary{padding:10px clamp(6px,1.98vw,11px);min-height:35px;border-radius:10px}
+ nav button span{display:none}.choose{width:185px}
+ nav .divider{margin:0 2px}nav button{padding:0;min-width:36px!important;width:36px!important}
+ #help{font-size:11px}
+ footer{bottom:max(13px,env(safe-area-inset-bottom))}}
+@media(max-width:500px){
+ .word{font-size:21px}.city{font-size:8px;letter-spacing:2.7px;margin-top:3px}article .flower{width:29px;height:32px}
+ header section{gap:0;width:min(100%,416px);justify-content:space-between}
+ header section>a,summary{padding:9px clamp(3px,1.19vw,6px);font-size:clamp(10px,2.8vw,12px)}
+ summary{gap:5px}summary::after{width:4px;height:4px}
+ h1{font-size:11px}aside{font-size:10.5px}
+ footer nav{width:calc(100vw - 20px);justify-content:space-between;gap:0}
+ nav button{min-width:0!important;width:clamp(31px,9.15vw,43px)!important;height:40px}
+ nav svg{width:17px;height:17px}.choose{flex:1;min-width:0;font-size:12px;height:40px}
+ .choose svg{width:15px;left:7px}.choose svg.caret{right:5px;width:13px}select{padding:0 17px 0 27px}
+ nav .divider{margin:0 1px}.arrows button,.zoom button{width:clamp(30px,8.8vw,40px)!important}
+}
+@media(max-width:389px){
+ .word{font-size:19px}.city{letter-spacing:2.1px}article{gap:5px}article .flower{width:24px}
+ header section>a,summary{font-size:10px;padding:9px 3px}h1{font-size:10px}aside{font-size:10px}
+ footer nav{width:calc(100vw - 12px);padding:4px}#help{font-size:10px}
+ .choose svg:not(.caret){display:none}select{padding-left:8px}.choose{font-size:11px}
+}
+@media(max-width:345px){article .flower,summary:after{display:none}header section{width:100%;padding:3px}header section>a,summary{font-size:9.8px;padding:8px 2px}#help i{margin-left:4px;margin-right:4px}}
+@media(max-height:520px) and (min-width:570px){header{display:flex;justify-content:center;padding-top:7px}article,aside,#help{display:none}footer{bottom:8px}header section>a,summary{padding:7px 11px;min-height:31px}nav button,.choose{height:34px}nav button span{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./assets/vendor/build/three.module.min.js","three/addons/":"./assets/vendor/examples/jsm/"}}</script>
+</head>
+<body data-kc-venue="unified" data-build="v5-41">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+ <symbol id="mark" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="1.65">
+   <path d="M23 23C4 22 6 8 13 8c8 0 12 7 11 15M25 23c19-1 17-15 10-15-8 0-12 7-11 15M23 25C4 26 6 40 13 40c8 0 12-7 11-15M25 25c19 1 17 15 10 15-8 0-12-7-11-15"/>
+   <path d="M24 22C12 11 19 3 24 3s12 8 0 19m0 4C12 37 19 45 24 45s12-8 0-19M22 24C11 12 3 19 3 24s8 12 19 0m4 0c11-12 19-5 19 0s-8 12-19 0"/>
+  </g><circle cx="24" cy="24" r="4.3" fill="currentColor"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5.2-8 12-8 12S4 15.2 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="less" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="more" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M3.5 9.5V4m0 5.5H9m-5.5 0A9 9 0 1 1 5 17"/></symbol>
+ <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2.3 9 5.1v9.4l-9 5-9-5V7.4Zm0 19.5v-9.7l9-4.7M3 7.4l9 4.7"/></symbol>
+ <symbol id="square" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.7"/><path d="M11 3.5v8h9M11 16v4.5M3.5 11.5h4"/></symbol>
+</svg>
+<header>
+ <article><svg class="flower" aria-hidden="true"><use href="#mark"/></svg><div><div class="word">Pretty Please</div><div class="city">Kansas City</div></div></article>
+ <section><a href="../../codex/" aria-current="page">Codex</a><a href="../../makima/">Makima</a><a href="../../latest/">Latest</a><a href="../../v21/">V21</a><a href="../../v4/">V4</a><a href="../../compare/">Compare</a><details id="archive"><summary>Archive</summary><div class="versions"><a href="../../previews/codex-r22/">Codex R22 · Current working</a><a href="../../previews/codex-r21/">Codex R21 preview</a><a href="../../previews/codex-r20/">Codex R20 preview</a><a href="../../previews/r19-unified/">Makima R19 · Current working</a><a href="../../previews/r18-unified/">Previous R18 preview</a><a href="../../previews/r17-unified/">Previous R17 preview</a><a href="../../previews/r16-unified/">Previous R16 preview</a><a href="../../previews/r15-unified/">Previous R15 preview</a><a href="../../previews/r14-unified/">Previous R14 preview</a><a href="../../previews/r13-unified/">Previous R13 preview</a><a href="../../previews/r12-unified/">Previous R12 preview</a><a href="../../previews/r11-unified/">Previous R11 preview</a><a href="../../previews/r10-unified/">Previous R10 preview</a><a href="../../previews/r9-unified/">Previous R9 preview</a><a href="../../previews/r8-unified/">Previous R8 preview</a><a href="../../previews/r7-unified/">Previous R7 preview</a><a href="../../v5-40/">V5-40 · Latest</a><a href="../../v5-39/">V5-39 · Previous</a><a href="../../v5-38/">V5-38</a><a href="../../v5-37/">V5-37</a><a href="../../v5-36/">V5-36</a><a href="../../v5-35/">V5-35</a><a href="../../v5-34/">V5-34</a><a href="../../v5-33/">V5-33</a><a href="../../v5-32/">V5-32</a><a href="../../v5-31/">V5-31</a><a href="../../v5-30/">V5-30</a><a href="../../v5-29/">V5-29</a><a href="../../v5-28/">V5-28</a><a href="../../v5-27/">V5-27</a><a href="../../v5-26/">V5-26</a><a href="../../v5-25/">V5-25</a><a href="../../v5-24/">V5-24</a><a href="../../v5-23/">V5-23</a><a href="../../v5-22/">V5-22</a><a href="../../v5-21/">V5-21</a><a href="../../v5-20/">V5-20</a><a href="../../v5-19/">V5-19</a><a href="../../v5-18/">V5-18</a><a href="../../v5-17/">V5-17</a><a href="../../v5-16/">V5-16</a><a href="../../v5-15/">V5-15</a><a href="../../v5-14/">V5-14</a><a href="../../v5-13/">V5-13</a><a href="../../v5-12/">V5-12</a><a href="../../v5-11/">V5-11</a><a href="../../v5-10/">V5-10</a><a href="../../v5-09/">V5-09</a><a href="../../v5-08/">V5-08</a><a href="../../v5-07/">V5-07</a><a href="../../v5-06/">V5-06</a><a href="../../v5-05/">V5-05</a><a href="../../v5-03/">V5-03</a><a href="../../v5/">V5 · Original</a><a href="../../v5-02/">V5-02</a><a href="../../v21/">V21 · Original model</a><a href="../../v23/">V23 · V21 revision</a><a href="../../v4-01/">V4-01 · First pipeline build</a><a href="../../v4-11/">V4-11</a><a href="../../v4-10/">V4-10</a><a href="../../v4-09/">V4-09</a><a href="../../v4-08/">V4-08</a><a href="../../v4-07/">V4-07</a><a href="../../v4-06/">V4-06</a><a href="../../v4-05/">V4-05</a><a href="../../v4-04/">V4-04</a><a href="../../v4-03/">V4-03</a><a href="../../v4-02/">V4-02</a><a href="../../r04/">R04 · Earlier build</a></div></details></section>
+ <aside><h1>KC Codex R22 · Working preview</h1><div>Two levels <i></i> 18.88 MB</div></aside>
+</header>
+<main id="stage">
+ <canvas id="venue" aria-label="Interactive 3D map of Pretty Please Kansas City" aria-describedby="help" tabindex="0"></canvas>
+ <div id="status" role="status"><svg class="flower" aria-hidden="true"><use href="#mark"/></svg><div id="phase">Opening the venue</div><progress aria-label="Model loading progress"></progress></div>
+</main>
+<footer>
+ <nav aria-label="Venue controls">
+  <div class="choose"><svg><use href="#pin"/></svg><select id="view" aria-label="Choose a place">
+    <option value="overview">Whole venue</option>
+    <option value="plan">Floor plan</option>
+  </select><svg class="caret"><use href="#down"/></svg></div>
+  <div class="arrows"><button type="button" id="prev" aria-label="Previous place" title="Previous place"><svg><use href="#right"/></svg></button><button type="button" id="next" aria-label="Next place" title="Next place"><svg><use href="#right"/></svg></button></div>
+  <div class="divider"></div>
+  <div class="zoom"><button type="button" id="out" aria-label="Zoom out" title="Zoom out"><svg><use href="#less"/></svg></button><button type="button" id="in" aria-label="Zoom in" title="Zoom in"><svg><use href="#more"/></svg></button></div>
+  <div class="divider"></div>
+  <button type="button" id="projection" aria-label="Orthographic projection" aria-pressed="false" title="Use orthographic projection"><svg><use href="#cube"/></svg><span>Perspective</span></button>
+  <button type="button" id="reset" aria-label="Reset to whole venue" title="Reset to whole venue"><svg><use href="#home"/></svg><span>Reset</span></button>
+ </nav>
+ <div id="help"><span class="desktop">Drag to orbit <i></i> Right-drag to pan <i></i> Scroll to zoom</span><span class="touch">Drag to orbit <i></i> Pinch to zoom <i></i> Two fingers to pan</span></div>
+</footer>
+<output class="sr-only" aria-live="polite"></output>
+<script type="module" src="assets/venue5.js?kc-codex-r22"></script>
+</body>
+</html>
